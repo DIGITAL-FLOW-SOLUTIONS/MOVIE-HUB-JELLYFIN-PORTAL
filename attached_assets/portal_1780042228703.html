@@ -1,0 +1,3794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jellyfin Streaming Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #00a4dc;
+            --primary-dark: #0090c5;
+            --secondary: #2d2d2d;
+            --background: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --text-secondary: #b0b0b0;
+            --success: #4CAF50;
+            --warning: #ff9800;
+            --danger: #f44336;
+            --gradient: linear-gradient(135deg, #00a4dc 0%, #9d4edd 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Banner Background */
+        .banner-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: -2;
+            overflow: hidden;
+        }
+
+        /* REPLACE the current banner-slide CSS with this: */
+.banner-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    filter: brightness(0.3);
+    transition: opacity 2s ease-in-out;
+    will-change: opacity;
+}
+
+.banner-slide.active {
+    opacity: 1;
+}
+
+/* REMOVE or COMMENT OUT the old @keyframes bannerFade animation */
+/* @keyframes bannerFade {
+    0%, 25% { opacity: 1; }
+    30%, 100% { opacity: 0; }
+} */
+
+        .banner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(15, 15, 15, 0) 0%, rgba(15, 15, 15, 0.8) 50%, rgba(15, 15, 15, 1) 100%);
+        }
+
+        /* Header */
+        .header {
+            background: rgba(15, 15, 15, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo i {
+            font-size: 2rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--primary);
+            background: rgba(0, 164, 220, 0.1);
+        }
+
+        .signup-btn {
+            background: var(--gradient);
+            color: white !important;
+            border-radius: 20px !important;
+            padding: 0.5rem 1.5rem !important;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .user-avatar:hover {
+            transform: scale(1.05);
+            border-color: var(--primary);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-top: 80px;
+            padding: 2rem;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+            min-height: calc(100vh - 180px);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 6rem 2rem 4rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            max-width: 700px;
+            margin: 0 auto 3rem;
+            color: rgba(255, 255, 255, 0.9);
+            animation: fadeInUp 1s ease-out 0.2s both;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Features */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin: 4rem 0;
+        }
+
+        .feature {
+            background: rgba(26, 26, 26, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .feature:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0, 164, 220, 0.2);
+        }
+
+        .feature i {
+            font-size: 3rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Pricing Cards */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .pricing-card {
+            background: rgba(26, 26, 26, 0.9);
+            border-radius: 15px;
+            padding: 2.5rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .pricing-card.featured {
+            border-color: var(--primary);
+            transform: scale(1.05);
+            box-shadow: 0 20px 40px rgba(0, 164, 220, 0.3);
+        }
+
+        .pricing-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-10px);
+        }
+
+        /* Add this to your CSS section */
+.password-input-container {
+    position: relative;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0.5rem;
+}
+
+.password-toggle:hover {
+    color: var(--text);
+}
+
+        .plan-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--gradient);
+            color: white;
+            padding: 0.5rem 2rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* Subscription Status */
+        .subscription-status {
+            background: rgba(26, 26, 26, 0.9);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        /* M-Pesa Payment */
+        .mpesa-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mpesa-modal.active {
+            display: flex;
+        }
+
+        .mpesa-box {
+            background: rgba(26, 26, 26, 0.95);
+            border-radius: 15px;
+            padding: 2.5rem;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Forms */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 200px);
+            position: relative;
+            z-index: 2;
+        }
+
+        .auth-box {
+            background: rgba(26, 26, 26, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 500px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 164, 220, 0.1);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 164, 220, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ff9800 0%, #ef6c00 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: rgba(0, 164, 220, 0.1);
+        }
+
+        /* Dashboard */
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: rgba(26, 26, 26, 0.9);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            background: rgba(26, 26, 26, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .data-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        /* Media Items */
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .media-item {
+            background: rgba(26, 26, 26, 0.9);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .media-item:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .media-poster {
+            width: 100%;
+            aspect-ratio: 2/3;
+            object-fit: cover;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 4rem;
+            position: relative;
+            z-index: 2;
+            background: rgba(15, 15, 15, 0.95);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+                flex-wrap: wrap;
+            }
+            
+            .nav-links {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+                margin-top: 1rem;
+                flex-wrap: wrap;
+            }
+            
+            .main-content {
+                padding: 1rem;
+                margin-top: 140px;
+            }
+            
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .hero p {
+                font-size: 1.1rem;
+            }
+            
+            .pricing-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .pricing-card.featured {
+                transform: none;
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            background: rgba(26, 26, 26, 0.95);
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 10000;
+            animation: slideInRight 0.3s ease-out;
+            max-width: 400px;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-success {
+            background: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: rgba(255, 152, 0, 0.2);
+            color: var(--warning);
+        }
+
+        .badge-danger {
+            background: rgba(244, 67, 54, 0.2);
+            color: var(--danger);
+        }
+
+        .badge-info {
+            background: rgba(0, 164, 220, 0.2);
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Banner Background -->
+    <div class="banner-container" id="bannerContainer">
+        <div class="banner-overlay"></div>
+    </div>
+
+    <!-- M-Pesa Payment Modal -->
+    <div class="mpesa-modal" id="mpesaModal">
+        <div class="mpesa-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h2><i class="fas fa-mobile-alt"></i> M-Pesa Payment</h2>
+                <button onclick="closeMpesaModal()" style="background: none; border: none; color: var(--text-secondary); font-size: 1.5rem; cursor: pointer;">&times;</button>
+            </div>
+            
+            <div id="mpesaContent">
+                <!-- M-Pesa content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <i class="fas fa-play-circle"></i>
+            <span>Jellyfin Portal</span>
+        </div>
+        
+        <nav class="nav-links" id="navLinks">
+            <!-- Navigation will be populated by JavaScript -->
+        </nav>
+        
+        <div class="user-menu" id="userMenu">
+            <!-- User menu will be populated by JavaScript -->
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+        <!-- Content will be dynamically loaded -->
+        <div class="spinner" id="loadingSpinner" style="display: none; text-align: center; padding: 2rem;">
+            <i class="fas fa-spinner fa-spin fa-3x" style="color: var(--primary);"></i>
+            <p style="margin-top: 1rem;">Loading...</p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="logo" style="font-size: 1.5rem; margin-bottom: 1rem;">
+            <i class="fas fa-play-circle"></i>
+            <span>Jellyfin Streaming</span>
+        </div>
+        <p>Your personal streaming service &copy; 2024. All rights reserved.</p>
+        <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-secondary);">
+            <i class="fas fa-server"></i> Powered by Jellyfin Server
+        </p>
+    </footer>
+
+    <script>
+        // Configuration
+        const CONFIG = {
+            JELLYFIN_SERVER: window.location.hostname,
+            JELLYFIN_PORT: '8096',
+            API_KEY: '0af97090238041ca84b940b2ad800aaf',
+            SERVER_URL: 'https://jellyfin.moviehub.co.ke'
+        };
+
+// ==================== VISITOR TRACKING SYSTEM ====================
+const VISITOR_KEY = 'portal_visitors';
+
+// Initialize visitor tracking
+function initVisitorTracking() {
+    if (!localStorage.getItem(VISITOR_KEY)) {
+        localStorage.setItem(VISITOR_KEY, JSON.stringify([]));
+    }
+}
+
+// Track a visitor
+function trackVisitor(userId, userName, action = 'visit') {
+    initVisitorTracking();
+    
+    const visitors = JSON.parse(localStorage.getItem(VISITOR_KEY));
+    const visitor = {
+        id: userId || 'guest',
+        name: userName || 'Guest',
+        action: action,
+        timestamp: new Date().toISOString(),
+        page: appState.currentPage,
+        ip: 'N/A', // Would need server-side for real IP
+        userAgent: navigator.userAgent.substring(0, 100)
+    };
+    
+    visitors.push(visitor);
+    
+    // Keep only last 1000 visits
+    if (visitors.length > 1000) {
+        visitors.splice(0, visitors.length - 1000);
+    }
+    
+    localStorage.setItem(VISITOR_KEY, JSON.stringify(visitors));
+}
+
+// Get visitor statistics
+function getVisitorStats() {
+    initVisitorTracking();
+    const visitors = JSON.parse(localStorage.getItem(VISITOR_KEY));
+    
+    const stats = {
+        totalVisits: visitors.length,
+        uniqueVisitors: new Set(visitors.map(v => v.id)).size,
+        todayVisits: visitors.filter(v => {
+            const visitDate = new Date(v.timestamp);
+            const today = new Date();
+            return visitDate.toDateString() === today.toDateString();
+        }).length,
+        thisWeekVisits: visitors.filter(v => {
+            const visitDate = new Date(v.timestamp);
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            return visitDate > weekAgo;
+        }).length,
+        thisMonthVisits: visitors.filter(v => {
+            const visitDate = new Date(v.timestamp);
+            const monthAgo = new Date();
+            monthAgo.setMonth(monthAgo.getMonth() - 1);
+            return visitDate > monthAgo;
+        }).length
+    };
+    
+    return stats;
+}
+
+// Get recent visits
+function getRecentVisits(limit = 50) {
+    initVisitorTracking();
+    const visitors = JSON.parse(localStorage.getItem(VISITOR_KEY));
+    return visitors.slice(-limit).reverse(); // Most recent first
+}
+
+// Export visitor data
+function exportVisitorData() {
+    const visitors = JSON.parse(localStorage.getItem(VISITOR_KEY) || '[]');
+    const csv = 'Timestamp,User ID,User Name,Action,Page,User Agent\n' +
+        visitors.map(v => 
+            `"${v.timestamp}","${v.id}","${v.name}","${v.action}","${v.page}","${v.userAgent}"`
+        ).join('\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `portal_visitors_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    
+    showNotification('Visitor data exported to CSV', 'success');
+}
+        // Subscription Plans
+        const SUBSCRIPTION_PLANS = {
+            basic: {
+                name: "Basic",
+                price: 299,
+                duration: 30, // days
+                features: [
+                    "1 Stream at a time",
+                    "SD Quality (480p)",
+                    "1 User Profile",
+                    "Mobile Only",
+                    "No Downloads"
+                ],
+                limits: {
+                    maxStreams: 1,
+                    maxQuality: "480p",
+                    maxProfiles: 1,
+                    download: false
+                }
+            },
+            premium: {
+                name: "Premium",
+                price: 699,
+                duration: 30,
+                features: [
+                    "4 Streams at a time",
+                    "HD Quality (1080p)",
+                    "5 User Profiles",
+                    "All Devices",
+                    "Download Content"
+                ],
+                limits: {
+                    maxStreams: 4,
+                    maxQuality: "1080p",
+                    maxProfiles: 5,
+                    download: true
+                }
+            },
+            family: {
+                name: "Family",
+                price: 1299,
+                duration: 30,
+                features: [
+                    "8 Streams at a time",
+                    "4K Quality (2160p)",
+                    "10 User Profiles",
+                    "All Devices + TV",
+                    "Download & Mobile Sync"
+                ],
+                limits: {
+                    maxStreams: 8,
+                    maxQuality: "2160p",
+                    maxProfiles: 10,
+                    download: true
+                }
+            }
+        };
+
+        // Application State
+        let appState = {
+            currentUser: null,
+            isAdmin: false,
+            currentPage: 'landing',
+            authToken: localStorage.getItem('jellyfin_token'),
+            sessions: [],
+            users: [],
+            banners: [],
+            subscriptions: JSON.parse(localStorage.getItem('subscriptions')) || {},
+            paymentHistory: JSON.parse(localStorage.getItem('paymentHistory')) || []
+        };
+
+        // DOM Elements
+        const mainContent = document.getElementById('mainContent');
+        const navLinks = document.getElementById('navLinks');
+        const userMenu = document.getElementById('userMenu');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const bannerContainer = document.getElementById('bannerContainer');
+        const mpesaModal = document.getElementById('mpesaModal');
+        const mpesaContent = document.getElementById('mpesaContent');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            showLoading();
+            
+            // Check authentication
+            if (appState.authToken) {
+                await checkAuthentication();
+            }
+            
+            // Load banners
+            await loadBanners();
+            
+            // Load initial page
+            await loadPage(appState.currentPage);
+            
+            hideLoading();
+            
+            // Start live updates if admin
+            if (appState.isAdmin) {
+                startLiveUpdates();
+            }
+        });
+
+        // ==================== KEY CHANGE: Simplified redirect function ====================
+        function redirectToJellyfin() {
+            // Get user authentication token
+             const jellyfinUrl = `https://jellyfin.moviehub.co.ke`;
+            
+            if (!userToken) {
+                showNotification('Please login first', 'error');
+                loadPage('login');
+                return;
+            }
+            
+            // Always redirect to Jellyfin main page
+            const newTab = window.open(jellyfinUrl, '_blank');
+    
+    if (!newTab) {
+        // If popup blocked, show notification
+        showNotification('Opening Jellyfin in new tab...', 'info');
+        // Redirect in current tab after a short delay
+        setTimeout(() => {
+            window.location.href = jellyfinUrl;
+        }, 1000);
+    } else {
+        showNotification('Opening Jellyfin...', 'success');
+    }
+}
+        // ==================== KEY CHANGE: Simplified playMedia function ====================
+       async function playMedia(itemId, itemType, itemName = '') {
+    // Just redirect to Jellyfin main page
+    redirectToJellyfin();
+}
+
+// ==================== CLIENT SEARCH SYSTEM ====================
+async function searchClients(query) {
+    if (!query || query.trim().length < 2) {
+        return [];
+    }
+    
+    const users = await fetchUsers();
+    const searchTerm = query.toLowerCase().trim();
+    
+    return users.filter(user => {
+        // Search in name
+        if (user.Name && user.Name.toLowerCase().includes(searchTerm)) {
+            return true;
+        }
+        
+        // Search in email
+        if (user.Email && user.Email.toLowerCase().includes(searchTerm)) {
+            return true;
+        }
+        
+        // Search in ID
+        if (user.Id && user.Id.toLowerCase().includes(searchTerm)) {
+            return true;
+        }
+        
+        // Search in subscription
+        const subscription = getCurrentSubscription(user.Id);
+        if (subscription) {
+            if (subscription.planName && subscription.planName.toLowerCase().includes(searchTerm)) {
+                return true;
+            }
+            if (subscription.status && subscription.status.toLowerCase().includes(searchTerm)) {
+                return true;
+            }
+        }
+        
+        return false;
+    });
+}
+
+// Render search results
+function renderSearchResults(results, query) {
+    mainContent.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h1><i class="fas fa-search"></i> Search Results</h1>
+                <p style="color: var(--text-secondary); margin-top: 0.5rem;">
+                    Found ${results.length} results for "${query}"
+                </p>
+            </div>
+            <button class="btn btn-secondary" onclick="loadPage('clients')">
+                <i class="fas fa-arrow-left"></i> Back to All Clients
+            </button>
+        </div>
+        
+        ${results.length > 0 ? `
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Subscription</th>
+                            <th>Status</th>
+                            <th>Last Active</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${results.map(user => {
+                            const subscription = getCurrentSubscription(user.Id);
+                            const isAdmin = user.Policy?.IsAdministrator;
+                            const lastActive = user.LastActivityDate ? 
+                                new Date(user.LastActivityDate).toLocaleDateString() : 'Never';
+                            
+                            return `
+                                <tr>
+                                    <td>
+                                        <div style="display: flex; align-items: center; gap: 1rem;">
+                                            <div style="width: 40px; height: 40px; border-radius: 50%; background: ${isAdmin ? 'var(--gradient)' : 'rgba(0, 164, 220, 0.5)'}; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">
+                                                ${user.Name.charAt(0).toUpperCase()}
+                                            </div>
+                                            <div>
+                                                <div style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                                    ${user.Name}
+                                                    ${isAdmin ? '<span class="badge badge-info" style="font-size: 0.7rem; padding: 0.2rem 0.5rem;">Admin</span>' : ''}
+                                                </div>
+                                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                    ID: ${user.Id.substring(0, 8)}...
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        ${user.Email || '<span style="color: var(--text-secondary); font-style: italic;">No email</span>'}
+                                    </td>
+                                    <td>
+                                        ${subscription ? `
+                                            <div>
+                                                <strong>${subscription.planName}</strong>
+                                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                    KSh ${subscription.price} • ${subscription.daysRemaining} days left
+                                                </div>
+                                            </div>
+                                        ` : '<span class="badge badge-warning">No Subscription</span>'}
+                                    </td>
+                                    <td>
+                                        ${subscription ? `
+                                            <span class="badge ${subscription.isActive ? 'badge-success' : 'badge-danger'}">
+                                                <i class="fas fa-circle" style="font-size: 0.6rem;"></i>
+                                                ${subscription.isActive ? 'Active' : 'Expired'}
+                                            </span>
+                                        ` : '<span class="badge badge-secondary">Inactive</span>'}
+                                    </td>
+                                    <td>
+                                        <div>${lastActive}</div>
+                                        ${user.LastLoginDate ? `
+                                            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                <i class="fas fa-sign-in-alt"></i> ${new Date(user.LastLoginDate).toLocaleDateString()}
+                                            </div>
+                                        ` : ''}
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; gap: 0.5rem;">
+                                            <button class="btn btn-secondary" onclick="editUser('${user.Id}')" style="padding: 0.5rem;">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            ${!isAdmin ? `
+                                                <button class="btn btn-danger" onclick="deleteUserAccount('${user.Id}')" style="padding: 0.5rem;">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        ` : `
+            <div style="text-align: center; padding: 4rem;">
+                <div style="font-size: 4rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                    <i class="fas fa-search"></i>
+                </div>
+                <h3>No Results Found</h3>
+                <p style="color: var(--text-secondary); margin: 1rem 0 2rem 0;">
+                    No clients found matching "${query}"
+                </p>
+                <button class="btn btn-primary" onclick="loadPage('clients')">
+                    <i class="fas fa-users"></i> View All Clients
+                </button>
+            </div>
+        `}
+    `;
+}
+        // ==================== KEY CHANGE: Add function to handle media item clicks ====================
+        function playMediaDirect(itemId, itemType, itemName) {
+    // Just redirect to Jellyfin main page
+    redirectToJellyfin();
+}
+
+// Update the DOMContentLoaded event listener
+document.addEventListener('DOMContentLoaded', async () => {
+    showLoading();
+    
+    // Initialize visitor tracking
+    initVisitorTracking();
+    
+    // Track this visit
+    if (appState.currentUser) {
+        trackVisitor(appState.currentUser.Id, appState.currentUser.Name, 'login');
+    } else {
+        trackVisitor(null, null, 'anonymous_visit');
+    }
+    
+    // Check authentication
+    if (appState.authToken) {
+        await checkAuthentication();
+    }
+    
+    // Load banners
+    await loadBanners();
+    
+    // Load initial page
+    await loadPage(appState.currentPage);
+    
+    hideLoading();
+    
+    // Start live updates if admin
+    if (appState.isAdmin) {
+        startLiveUpdates();
+    }
+});
+        // Add this function after your other functions:
+        function startSmoothBannerRotation() {
+            const banners = document.querySelectorAll('.banner-slide');
+            if (banners.length <= 1) return;
+            
+            let currentIndex = 0;
+            
+            // Function to change banner
+            function changeBanner() {
+                // Remove active class from all banners
+                banners.forEach(banner => banner.classList.remove('active'));
+                
+                // Add active class to next banner
+                currentIndex = (currentIndex + 1) % banners.length;
+                banners[currentIndex].classList.add('active');
+            }
+            
+            // Start with first banner active
+            banners[0].classList.add('active');
+            
+            // Set interval for banner change (8 seconds)
+            setInterval(changeBanner, 8000);
+            
+            // Preload next banner images for smoother transitions
+            preloadBannerImages();
+        }
+
+        // ==================== ANALYTICS PAGE ====================
+async function renderAnalyticsPage() {
+    const stats = getVisitorStats();
+    const recentVisits = getRecentVisits(50);
+    
+    // Get user data for analytics
+    const users = await fetchUsers();
+    const subscriptions = Object.values(appState.subscriptions);
+    
+    mainContent.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h1><i class="fas fa-chart-line"></i> Portal Analytics</h1>
+                <p style="color: var(--text-secondary); margin-top: 0.5rem;">
+                    Visitor statistics and portal usage analytics
+                </p>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn btn-success" onclick="loadPage('analytics')">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-primary" onclick="exportVisitorData()">
+                    <i class="fas fa-download"></i> Export Data
+                </button>
+            </div>
+        </div>
+        
+        <div class="dashboard-cards" style="margin-bottom: 2rem;">
+            <div class="card">
+                <h3>Total Portal Visits</h3>
+                <div class="value">${stats.totalVisits}</div>
+                <p>All time</p>
+            </div>
+            <div class="card">
+                <h3>Unique Visitors</h3>
+                <div class="value">${stats.uniqueVisitors}</div>
+                <p>Different users</p>
+            </div>
+            <div class="card">
+                <h3>Today's Visits</h3>
+                <div class="value">${stats.todayVisits}</div>
+                <p>Last 24 hours</p>
+            </div>
+            <div class="card">
+                <h3>Active Subscribers</h3>
+                <div class="value">${subscriptions.filter(s => {
+                    const expiry = new Date(s.expiryDate);
+                    return expiry > new Date();
+                }).length}</div>
+                <p>Currently active</p>
+            </div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+            <div class="card">
+                <h3><i class="fas fa-users"></i> Visitor Growth</h3>
+                <div style="padding: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                        <div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);">Last 7 Days</div>
+                            <div style="font-size: 1.5rem; font-weight: bold;">${stats.thisWeekVisits}</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);">Last 30 Days</div>
+                            <div style="font-size: 1.5rem; font-weight: bold;">${stats.thisMonthVisits}</div>
+                        </div>
+                    </div>
+                    <div style="background: rgba(255, 255, 255, 0.05); padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                            <i class="fas fa-info-circle"></i> Visitor Trends
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                            Average daily visits: ${Math.round(stats.totalVisits / 30)} (estimated)
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3><i class="fas fa-search"></i> Quick Search</h3>
+                <div style="padding: 1rem;">
+                    <div class="form-group">
+                        <input type="text" id="clientSearch" class="form-control" placeholder="Search clients by name, email, or ID..." 
+                               onkeyup="if(event.key === 'Enter') handleClientSearch()">
+                    </div>
+                    <button class="btn btn-primary" onclick="handleClientSearch()" style="width: 100%; margin-top: 0.5rem;">
+                        <i class="fas fa-search"></i> Search Clients
+                    </button>
+                    <div style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-secondary);">
+                        <i class="fas fa-lightbulb"></i> Tip: Search for names, emails, or subscription status
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <h2 style="margin-bottom: 1rem;">Recent Portal Activity</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Page</th>
+                        <th>Device Info</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${recentVisits.map(visit => {
+                        const time = new Date(visit.timestamp);
+                        const timeStr = time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        const dateStr = time.toLocaleDateString();
+                        
+                        return `
+                            <tr>
+                                <td>
+                                    <div>${dateStr}</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary);">${timeStr}</div>
+                                </td>
+                                <td>
+                                    <div style="font-weight: 600;">${visit.name}</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                        ID: ${visit.id}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge ${
+                                        visit.action.includes('login') ? 'badge-success' : 
+                                        visit.action.includes('visit') ? 'badge-info' : 'badge-secondary'
+                                    }">
+                                        ${visit.action.replace('_', ' ')}
+                                    </span>
+                                </td>
+                                <td>${visit.page}</td>
+                                <td>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary); max-width: 200px; overflow: hidden; text-overflow: ellipsis;">
+                                        ${visit.userAgent}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+        
+        <div style="text-align: center; margin-top: 2rem; padding: 1.5rem; background: rgba(26, 26, 26, 0.5); border-radius: 10px;">
+            <h3><i class="fas fa-chart-pie"></i> Analytics Summary</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-top: 1rem;">
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Total Users</div>
+                    <div style="font-size: 1.2rem; font-weight: 600;">${users.length}</div>
+                </div>
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Admin Users</div>
+                    <div style="font-size: 1.2rem; font-weight: 600;">${users.filter(u => u.Policy?.IsAdministrator).length}</div>
+                </div>
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Subscriptions</div>
+                    <div style="font-size: 1.2rem; font-weight: 600;">${subscriptions.length}</div>
+                </div>
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Active Today</div>
+                    <div style="font-size: 1.2rem; font-weight: 600;">${stats.todayVisits}</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Handle client search
+async function handleClientSearch() {
+    const searchInput = document.getElementById('clientSearch');
+    if (!searchInput) return;
+    
+    const query = searchInput.value.trim();
+    if (query.length < 2) {
+        showNotification('Please enter at least 2 characters to search', 'warning');
+        return;
+    }
+    
+    showLoading();
+    const results = await searchClients(query);
+    renderSearchResults(results, query);
+    hideLoading();
+}
+
+        async function embedMediaPlayer(itemId, itemName = '') {
+            showLoading();
+            
+            try {
+                const userToken = appState.authToken || localStorage.getItem('jellyfin_token');
+                
+                if (!userToken) {
+                    showNotification('Please login again', 'error');
+                    loadPage('login');
+                    return;
+                }
+                
+                mainContent.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h1><i class="fas fa-play"></i> ${itemName}</h1>
+                        <button class="btn btn-secondary" onclick="loadPage('browse')">
+                            <i class="fas fa-times"></i> Close
+                        </button>
+                    </div>
+                    
+                    <div style="position: relative; width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 10px; overflow: hidden;">
+                        <iframe 
+                            src="https://jellyfin.moviehub.co.ke/web/index.html#!/videoplayer.html?id=${itemId}&api_key=${userToken}"
+                            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;"
+                            allow="autoplay; fullscreen"
+                            allowfullscreen
+                        ></iframe>
+                    </div>
+                    
+                    <div style="margin-top: 1rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+                        <button class="btn btn-primary" onclick="window.open('https://jellyfin.moviehub.co.ke/web/index.html#!/videoplayer.html?id=${itemId}', '_blank')">
+                            <i class="fas fa-external-link-alt"></i> Open in New Tab
+                        </button>
+                        
+                        <button class="btn btn-secondary" onclick="window.location.reload()">
+                            <i class="fas fa-redo"></i> Reload Player
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 2rem; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                        <p style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">
+                            <i class="fas fa-info-circle"></i> If the player doesn't load, try opening in a new tab.
+                        </p>
+                    </div>
+                `;
+                
+                hideLoading();
+                
+            } catch (error) {
+                console.error('Error embedding player:', error);
+                showNotification('Failed to load player. Try opening in a new tab.', 'error');
+                hideLoading();
+            }
+        }
+
+        // Add this helper function to preload images
+        function preloadBannerImages() {
+            const banners = document.querySelectorAll('.banner-slide');
+            banners.forEach((banner, index) => {
+                const img = new Image();
+                img.src = banner.style.backgroundImage.replace('url("', '').replace('")', '');
+            });
+        }
+
+        // Authentication Functions
+        async function checkAuthentication() {
+            try {
+                const response = await jellyfinRequest('/Users/Me');
+                if (response && response.Id) {
+                    appState.currentUser = response;
+                    appState.isAdmin = response.Policy?.IsAdministrator || false;
+                    updateNavigation();
+                    return true;
+                }
+            } catch (error) {
+                console.error('Authentication check failed:', error);
+                localStorage.removeItem('jellyfin_token');
+                appState.authToken = null;
+                appState.currentUser = null;
+                appState.isAdmin = false;
+            }
+            return false;
+        }
+
+        async function authenticate(username, password) {
+            showNotification('Attempting to authenticate...', 'info');
+            
+            try {
+                const response = await fetch(`${CONFIG.SERVER_URL}/Users/AuthenticateByName`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Emby-Authorization': `MediaBrowser Client="Jellyfin Portal", Device="Browser", DeviceId="portal-web", Version="1.0.0"`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        Username: username,
+                        Pw: password
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Authentication failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.User && data.AccessToken) {
+                    // Store token
+                    localStorage.setItem('jellyfin_token', data.AccessToken);
+                    appState.authToken = data.AccessToken;
+                    appState.currentUser = data.User;
+                    appState.isAdmin = data.User.Policy?.IsAdministrator || false;
+                    
+                    // Update navigation
+                    updateNavigation();
+                    
+                    showNotification('Login successful!', 'success');
+                    return true;
+                }
+            } catch (error) {
+                console.error('Authentication failed:', error);
+                showNotification('Login failed. Please check your credentials.', 'error');
+            }
+            return false;
+        }
+
+        // Jellyfin API Functions
+        async function jellyfinRequest(endpoint, options = {}) {
+            const url = `${CONFIG.SERVER_URL}${endpoint}`;
+            
+            const headers = {
+                'X-Emby-Token': appState.authToken || CONFIG.API_KEY,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            };
+            
+            try {
+                const response = await fetch(url, {
+                    headers,
+                    ...options
+                });
+                
+                if (response.status === 401) {
+                    // Token expired
+                    localStorage.removeItem('jellyfin_token');
+                    appState.authToken = null;
+                    appState.currentUser = null;
+                    appState.isAdmin = false;
+                    updateNavigation();
+                    loadPage('login');
+                    throw new Error('Authentication expired');
+                }
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error(`Jellyfin API Error (${endpoint}):`, error);
+                throw error;
+            }
+        }
+
+        // Replace the entire loadBanners function with this:
+        async function loadBanners() {
+            try {
+                // Clear existing banners
+                bannerContainer.innerHTML = '<div class="banner-overlay"></div>';
+                
+                // Try to get random movies and series with backdrops
+                const params = new URLSearchParams({
+                    Limit: 15,
+                    IncludeItemTypes: 'Movie,Series',
+                    SortBy: 'Random',
+                    Recursive: true,
+                    ImageTypeLimit: 1,
+                    EnableImageTypes: 'Backdrop,Primary',
+                    Fields: 'BackdropImageTags,PrimaryImageAspectRatio'
+                });
+                
+                // Try with API key first
+                const response = await fetch(`${CONFIG.SERVER_URL}/Items?${params}`, {
+                    headers: {
+                        'X-Emby-Token': CONFIG.API_KEY,
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const items = data.Items || [];
+                    
+                    // Filter items with backdrops
+                    const itemsWithBackdrops = items.filter(item => 
+                        item.BackdropImageTags && item.BackdropImageTags.length > 0
+                    );
+                    
+                    if (itemsWithBackdrops.length > 0) {
+                        // Shuffle and take up to 5 items
+                        const shuffled = [...itemsWithBackdrops].sort(() => Math.random() - 0.5).slice(0, 5);
+                        
+                        // Create banner elements with animation delays
+                        shuffled.forEach((item, index) => {
+                            const banner = document.createElement('div');
+                            banner.className = 'banner-slide';
+                            
+                            // Get the first backdrop image tag
+                            const imageTag = item.BackdropImageTags[0];
+                            const bannerUrl = `${CONFIG.SERVER_URL}/Items/${item.Id}/Images/Backdrop?maxWidth=1920&quality=90&tag=${imageTag}`;
+                            
+                            banner.style.backgroundImage = `url(${bannerUrl})`;
+                            bannerContainer.appendChild(banner);
+                        });
+
+                        // Start smooth rotation
+                        setTimeout(() => {
+                            startSmoothBannerRotation();
+                        }, 1000); // Give time for images to load
+                        
+                        console.log(`Loaded ${shuffled.length} banners from Jellyfin`);
+                        return;
+                    }
+                }
+                
+                // Fallback to Unsplash images if Jellyfin fails
+                useFallbackBanners();
+                
+            } catch (error) {
+                console.error('Failed to load banners from Jellyfin:', error);
+                useFallbackBanners();
+            }
+        }
+
+        // Add this function to edit user details
+        async function editUser(userId) {
+            showLoading();
+            
+            try {
+                // Fetch user details from Jellyfin
+                const user = await jellyfinRequest(`/Users/${userId}`);
+                
+                // Get current subscription
+                const subscription = getCurrentSubscription(userId);
+                const isAdmin = user.Policy?.IsAdministrator || false;
+                
+                // Fetch user's devices
+                const sessions = await fetchSessions();
+                const userDevices = sessions.filter(s => s.UserId === userId)
+                    .map(s => ({
+                        name: s.DeviceName || 'Unknown',
+                        client: s.Client || 'Unknown',
+                        lastActive: s.LastActivityDate ? new Date(s.LastActivityDate).toLocaleString() : 'Never'
+                    }));
+                
+                // Calculate dates for expiry date picker
+                const today = new Date();
+                const nextYear = new Date(today);
+                nextYear.setFullYear(nextYear.getFullYear() + 1);
+                
+                const defaultExpiryDate = subscription?.expiryDate ? 
+                    new Date(subscription.expiryDate).toISOString().split('T')[0] : 
+                    today.toISOString().split('T')[0];
+                
+                mainContent.innerHTML = `
+                    <div style="max-width: 1200px; margin: 0 auto;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                            <div>
+                                <h1><i class="fas fa-user-edit"></i> Edit User: ${user.Name}</h1>
+                                <p style="color: var(--text-secondary); margin-top: 0.5rem;">
+                                    User ID: ${userId.substring(0, 8)}... • ${isAdmin ? 'Administrator' : 'Standard User'}
+                                </p>
+                            </div>
+                            <button class="btn btn-secondary" onclick="loadPage('clients')">
+                                <i class="fas fa-arrow-left"></i> Back to Clients
+                            </button>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                            <div class="card" style="grid-column: span 2;">
+                                <h3 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    <i class="fas fa-id-card"></i> User Information
+                                </h3>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                    <div class="form-group">
+                                        <label for="editUserName">Username</label>
+                                        <input type="text" id="editUserName" class="form-control" value="${user.Name}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="editUserEmail">Email Address</label>
+                                        <input type="email" id="editUserEmail" class="form-control" value="${user.Email || ''}" placeholder="user@example.com">
+                                    </div>
+                                </div>
+                                
+                                <h4 style="margin: 1.5rem 0 1rem 0; color: var(--text-secondary);">User Permissions</h4>
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem;">
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <input type="checkbox" id="editUserIsAdmin" ${isAdmin ? 'checked' : ''}>
+                                        <label for="editUserIsAdmin">Administrator</label>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <input type="checkbox" id="editUserIsDisabled" ${user.Policy?.IsDisabled ? 'checked' : ''}>
+                                        <label for="editUserIsDisabled">Disabled</label>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <input type="checkbox" id="editUserIsHidden" ${user.Policy?.IsHidden ? 'checked' : ''}>
+                                        <label for="editUserIsHidden">Hidden</label>
+                                    </div>
+                                </div>
+                                
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+                                    <div class="form-group">
+                                        <label for="editUserMaxStreams">Max Concurrent Streams</label>
+                                        <input type="number" id="editUserMaxStreams" class="form-control" value="${user.Policy?.MaxStreamCount || 1}" min="1" max="10">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="editUserMaxSessions">Max Active Sessions</label>
+                                        <input type="number" id="editUserMaxSessions" class="form-control" value="${user.Policy?.MaxActiveSessions || 3}" min="1" max="20">
+                                    </div>
+                                </div>
+                                
+                                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                                    <button class="btn btn-primary" onclick="saveUserInfo('${userId}')">
+                                        <i class="fas fa-save"></i> Save Changes
+                                    </button>
+                                    <button class="btn btn-warning" onclick="resetUserPassword('${userId}')">
+                                        <i class="fas fa-key"></i> Reset Password
+                                    </button>
+                                    ${!isAdmin ? `
+                                        <button class="btn btn-danger" onclick="deleteUserAccount('${userId}')">
+                                            <i class="fas fa-trash"></i> Delete Account
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        ${subscription ? `
+                            <div class="card" style="margin-bottom: 2rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                    <h3><i class="fas fa-crown"></i> Subscription Details</h3>
+                                    <span class="badge ${subscription.isActive ? 'badge-success' : 'badge-danger'}">
+                                        ${subscription.isActive ? 'ACTIVE' : 'EXPIRED'}
+                                    </span>
+                                </div>
+                                
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                                    <div>
+                                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Plan</div>
+                                        <div style="font-size: 1.2rem; font-weight: 600;">${subscription.planName}</div>
+                                    </div>
+                                    <div>
+                                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Price</div>
+                                        <div style="font-size: 1.2rem; font-weight: 600; color: var(--primary);">KSh ${subscription.price}</div>
+                                    </div>
+                                    <div>
+                                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Days Remaining</div>
+                                        <div style="font-size: 1.2rem; font-weight: 600; color: ${subscription.daysRemaining <= 7 ? 'var(--warning)' : 'var(--success)'}">
+                                            ${subscription.daysRemaining}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Expiry Date</div>
+                                        <div style="font-size: 1.2rem; font-weight: 600;">${new Date(subscription.expiryDate).toLocaleDateString()}</div>
+                                    </div>
+                                </div>
+                                
+                                <h4 style="margin-bottom: 1rem; color: var(--text-secondary);">Manage Subscription</h4>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                                    <div class="form-group">
+                                        <label for="editExpiryDate">Change Expiry Date</label>
+                                        <div style="display: flex; gap: 0.5rem;">
+                                            <input type="date" id="editExpiryDate" class="form-control" value="${defaultExpiryDate}" 
+                                                min="${today.toISOString().split('T')[0]}" max="${nextYear.toISOString().split('T')[0]}">
+                                            <button class="btn btn-success" onclick="updateExpiryDate('${userId}')">
+                                                <i class="fas fa-calendar-check"></i> Update
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style="display: block; margin-bottom: 0.5rem;">Quick Renew</label>
+                                        <div style="display: flex; gap: 0.5rem;">
+                                            <button class="btn" style="background: rgba(76, 175, 80, 0.2); color: var(--success);" onclick="quickRenew('${userId}', 7)">
+                                                +7 Days
+                                            </button>
+                                            <button class="btn" style="background: rgba(76, 175, 80, 0.3); color: var(--success);" onclick="quickRenew('${userId}', 30)">
+                                                +30 Days
+                                            </button>
+                                            <button class="btn" style="background: rgba(76, 175, 80, 0.4); color: var(--success);" onclick="quickRenew('${userId}', 90)">
+                                                +90 Days
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                                    <button class="btn btn-warning" onclick="changeSubscriptionPlan('${userId}')">
+                                        <i class="fas fa-exchange-alt"></i> Change Plan
+                                    </button>
+                                    <button class="btn btn-danger" onclick="cancelSubscription('${userId}')">
+                                        <i class="fas fa-ban"></i> Cancel Subscription
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="card" style="margin-bottom: 2rem; background: rgba(255, 152, 0, 0.1); border-color: var(--warning);">
+                                <div style="text-align: center; padding: 2rem;">
+                                    <i class="fas fa-exclamation-triangle fa-2x" style="color: var(--warning); margin-bottom: 1rem;"></i>
+                                    <h3 style="color: var(--warning);">No Active Subscription</h3>
+                                    <p style="color: var(--text-secondary); margin: 0.5rem 0 1.5rem 0;">
+                                        This user doesn't have an active subscription
+                                    </p>
+                                    <button class="btn btn-success" onclick="assignNewSubscription('${userId}')">
+                                        <i class="fas fa-plus-circle"></i> Assign Subscription
+                                    </button>
+                                </div>
+                            </div>
+                        `}
+                        
+                        ${userDevices.length > 0 ? `
+                            <div class="card">
+                                <h3><i class="fas fa-laptop"></i> Device Activity</h3>
+                                <div style="overflow-x: auto; margin-top: 1rem;">
+                                    <table style="width: 100%; border-collapse: collapse;">
+                                        <thead>
+                                            <tr>
+                                                <th style="text-align: left; padding: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">Device Name</th>
+                                                <th style="text-align: left; padding: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">Client</th>
+                                                <th style="text-align: left; padding: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">Last Active</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${userDevices.map(device => `
+                                                <tr>
+                                                    <td style="padding: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                                                        ${device.name}
+                                                    </td>
+                                                    <td style="padding: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                                                        <span class="badge badge-info">${device.client}</span>
+                                                    </td>
+                                                    <td style="padding: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                                                        ${device.lastActive}
+                                                    </td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                
+                hideLoading();
+                
+            } catch (error) {
+                console.error('Error loading user details:', error);
+                mainContent.innerHTML = `
+                    <div style="text-align: center; padding: 4rem;">
+                        <i class="fas fa-exclamation-triangle fa-3x" style="color: var(--warning); margin-bottom: 1rem;"></i>
+                        <h2>Error Loading User Details</h2>
+                        <p>${error.message}</p>
+                        <button class="btn btn-primary" onclick="loadPage('clients')" style="margin-top: 2rem;">
+                            <i class="fas fa-arrow-left"></i> Back to Clients
+                        </button>
+                    </div>
+                `;
+                hideLoading();
+            }
+        }
+
+        // Add this helper function if not exists:
+        function useFallbackBanners() {
+            const fallbackBanners = [
+                'https://images.unsplash.com/photo-1536440136628-849c177e76a1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
+                'https://images.unsplash.com/photo-1489599809516-9827b6d1cf13?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
+                'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
+                'https://images.unsplash.com/photo-1574267432553-4b4628081c31?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
+                'https://images.unsplash.com/photo-1519677100203-5f3a0b5068d4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'
+            ];
+            
+            // Shuffle banners
+            const shuffled = [...fallbackBanners].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach((url, index) => {
+                const banner = document.createElement('div');
+                banner.className = 'banner-slide';
+                banner.style.backgroundImage = `url(${url})`;
+                banner.style.animationDelay = `${index * 5}s`;
+                bannerContainer.appendChild(banner);
+            });
+            
+            console.log('Using fallback banners');
+        }
+
+        // Subscription Functions
+        function getCurrentSubscription(userId) {
+            const subscription = appState.subscriptions[userId];
+            if (!subscription) return null;
+            
+            const expiryDate = new Date(subscription.expiryDate);
+            const now = new Date();
+            const daysRemaining = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
+            
+            return {
+                ...subscription,
+                isActive: expiryDate > now,
+                daysRemaining: daysRemaining > 0 ? daysRemaining : 0,
+                isExpired: expiryDate <= now
+            };
+        }
+
+        function purchaseSubscription(userId, planId) {
+            const plan = SUBSCRIPTION_PLANS[planId];
+            if (!plan) return false;
+            
+            const now = new Date();
+            const expiryDate = new Date(now);
+            expiryDate.setDate(expiryDate.getDate() + plan.duration);
+            
+            appState.subscriptions[userId] = {
+                planId: planId,
+                planName: plan.name,
+                price: plan.price,
+                purchaseDate: now.toISOString(),
+                expiryDate: expiryDate.toISOString(),
+                status: 'active'
+            };
+            
+            // Save to localStorage
+            localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+            
+            // Record payment
+            const payment = {
+                id: 'PAY' + Date.now(),
+                userId: userId,
+                planId: planId,
+                amount: plan.price,
+                date: now.toISOString(),
+                method: 'M-Pesa',
+                status: 'completed'
+            };
+            
+            appState.paymentHistory.push(payment);
+            localStorage.setItem('paymentHistory', JSON.stringify(appState.paymentHistory));
+            
+            return true;
+        }
+
+        function renewSubscription(userId) {
+            const currentSub = getCurrentSubscription(userId);
+            if (!currentSub) return false;
+            
+            const expiryDate = new Date(currentSub.expiryDate);
+            const renewalDays = SUBSCRIPTION_PLANS[currentSub.planId].duration;
+            expiryDate.setDate(expiryDate.getDate() + renewalDays);
+            
+            appState.subscriptions[userId].expiryDate = expiryDate.toISOString();
+            appState.subscriptions[userId].status = 'active';
+            
+            localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+            
+            // Record renewal payment
+            const payment = {
+                id: 'REN' + Date.now(),
+                userId: userId,
+                planId: currentSub.planId,
+                amount: SUBSCRIPTION_PLANS[currentSub.planId].price,
+                date: new Date().toISOString(),
+                method: 'M-Pesa',
+                status: 'completed',
+                type: 'renewal'
+            };
+            
+            appState.paymentHistory.push(payment);
+            localStorage.setItem('paymentHistory', JSON.stringify(appState.paymentHistory));
+            
+            return true;
+        }
+
+        function upgradeSubscription(userId, newPlanId) {
+            const currentSub = getCurrentSubscription(userId);
+            const newPlan = SUBSCRIPTION_PLANS[newPlanId];
+            
+            if (!currentSub || !newPlan) return false;
+            
+            const now = new Date();
+            const expiryDate = new Date(currentSub.expiryDate);
+            
+            appState.subscriptions[userId] = {
+                planId: newPlanId,
+                planName: newPlan.name,
+                price: newPlan.price,
+                purchaseDate: now.toISOString(),
+                expiryDate: expiryDate.toISOString(),
+                status: 'active',
+                upgradedFrom: currentSub.planId
+            };
+            
+            localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+            
+            // Record upgrade payment
+            const payment = {
+                id: 'UPG' + Date.now(),
+                userId: userId,
+                planId: newPlanId,
+                amount: newPlan.price,
+                date: now.toISOString(),
+                method: 'M-Pesa',
+                status: 'completed',
+                type: 'upgrade'
+            };
+            
+            appState.paymentHistory.push(payment);
+            localStorage.setItem('paymentHistory', JSON.stringify(appState.paymentHistory));
+            
+            return true;
+        }
+
+        // M-Pesa Functions
+        function showMpesaPayment(planId, action = 'purchase') {
+            const plan = SUBSCRIPTION_PLANS[planId];
+            if (!plan) return;
+            
+            mpesaContent.innerHTML = `
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <div style="font-size: 3rem; color: #00a4dc;">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h3>Pay with M-Pesa</h3>
+                    <p>Complete payment for ${plan.name} Plan</p>
+                </div>
+                
+                <div style="background: rgba(255, 255, 255, 0.05); padding: 1.5rem; border-radius: 10px; margin-bottom: 2rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span>Plan:</span>
+                        <strong>${plan.name}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span>Amount:</span>
+                        <strong>KSh ${plan.price.toLocaleString()}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Duration:</span>
+                        <strong>${plan.duration} days</strong>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="mpesaPhone">M-Pesa Phone Number</label>
+                    <input type="tel" id="mpesaPhone" class="form-control" placeholder="07XX XXX XXX" value="2547" maxlength="12">
+                </div>
+                
+                <div style="margin: 2rem 0;">
+                    <button class="btn btn-success" style="width: 100%;" onclick="processMpesaPayment('${planId}', '${action}')">
+                        <i class="fas fa-paper-plane"></i> Send Payment Request
+                    </button>
+                </div>
+                
+                <div style="text-align: center; color: var(--text-secondary); font-size: 0.9rem;">
+                    <p><i class="fas fa-info-circle"></i> You will receive an M-Pesa prompt on your phone</p>
+                </div>
+            `;
+            
+            mpesaModal.classList.add('active');
+        }
+
+        function processMpesaPayment(planId, action) {
+            const phone = document.getElementById('mpesaPhone').value;
+            if (!phone || phone.length < 12) {
+                showNotification('Please enter a valid M-Pesa phone number', 'error');
+                return;
+            }
+            
+            // Simulate M-Pesa payment process
+            mpesaContent.innerHTML = `
+                <div style="text-align: center; padding: 2rem;">
+                    <div style="font-size: 4rem; color: #4CAF50; margin-bottom: 1rem;">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </div>
+                    <h3>Processing Payment...</h3>
+                    <p>Check your phone for M-Pesa prompt</p>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 1rem;">
+                        <i class="fas fa-mobile-alt"></i> Sending request to ${phone}
+                    </p>
+                </div>
+            `;
+            
+            // Simulate payment processing
+            setTimeout(() => {
+                let success = false;
+                const userId = appState.currentUser?.Id;
+                
+                if (action === 'purchase') {
+                    success = purchaseSubscription(userId, planId);
+                } else if (action === 'renew') {
+                    success = renewSubscription(userId);
+                } else if (action === 'upgrade') {
+                    success = upgradeSubscription(userId, planId);
+                }
+                
+                if (success) {
+                    mpesaContent.innerHTML = `
+                        <div style="text-align: center; padding: 2rem;">
+                            <div style="font-size: 4rem; color: #4CAF50; margin-bottom: 1rem;">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <h3>Payment Successful!</h3>
+                            <p>Your subscription has been activated</p>
+                            <div style="background: rgba(76, 175, 80, 0.1); padding: 1rem; border-radius: 8px; margin: 2rem 0;">
+                                <p style="margin: 0;"><strong>Transaction ID:</strong> MPESA${Date.now()}</p>
+                                <p style="margin: 0.5rem 0 0 0;"><strong>Amount:</strong> KSh ${SUBSCRIPTION_PLANS[planId].price.toLocaleString()}</p>
+                            </div>
+                            <button class="btn btn-primary" style="width: 100%;" onclick="closeMpesaModal(); loadPage('subscription')">
+                                <i class="fas fa-eye"></i> View Subscription
+                            </button>
+                        </div>
+                    `;
+                    
+                    showNotification('Payment completed successfully!', 'success');
+                } else {
+                    mpesaContent.innerHTML = `
+                        <div style="text-align: center; padding: 2rem;">
+                            <div style="font-size: 4rem; color: var(--danger); margin-bottom: 1rem;">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                            <h3>Payment Failed</h3>
+                            <p>Please try again or contact support</p>
+                            <button class="btn btn-secondary" style="width: 100%; margin-top: 1rem;" onclick="closeMpesaModal()">
+                                Try Again
+                            </button>
+                        </div>
+                    `;
+                }
+            }, 3000);
+        }
+
+        function closeMpesaModal() {
+            mpesaModal.classList.remove('active');
+        }
+
+        // Navigation Functions
+        function updateNavigation() {
+            navLinks.innerHTML = '';
+            userMenu.innerHTML = '';
+            
+            if (appState.currentUser) {
+                // Logged in user navigation
+                if (appState.isAdmin) {
+                    navLinks.innerHTML = `
+                        <a href="#" onclick="loadPage('dashboard')" ${appState.currentPage === 'dashboard' ? 'class="active"' : ''}>
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                        <a href="#" onclick="loadPage('clients')" ${appState.currentPage === 'clients' ? 'class="active"' : ''}>
+                            <i class="fas fa-users"></i> Clients
+                        </a>
+                        <a href="#" onclick="loadPage('activity')" ${appState.currentPage === 'activity' ? 'class="active"' : ''}>
+                            <i class="fas fa-broadcast-tower"></i> Live Activity
+                        </a>
+                        <a href="#" onclick="loadPage('subscriptions')" ${appState.currentPage === 'subscriptions' ? 'class="active"' : ''}>
+                            <i class="fas fa-credit-card"></i> Subscriptions
+                        </a>
+                        <a href="#" onclick="loadPage('payments')" ${appState.currentPage === 'payments' ? 'class="active"' : ''}>
+                            <i class="fas fa-money-bill-wave"></i> Payments
+                        </a>
+                    `;
+                } else {
+                    navLinks.innerHTML = `
+                        <a href="#" onclick="loadPage('browse')" ${appState.currentPage === 'browse' ? 'class="active"' : ''}>
+                            <i class="fas fa-compass"></i> Browse
+                        </a>
+                        <a href="#" onclick="loadPage('subscription')" ${appState.currentPage === 'subscription' ? 'class="active"' : ''}>
+                            <i class="fas fa-crown"></i> My Subscription
+                        </a>
+                        <a href="#" onclick="loadPage('pricing')" ${appState.currentPage === 'pricing' ? 'class="active"' : ''}>
+                            <i class="fas fa-tag"></i> Upgrade Plan
+                        </a>
+                        <a href="#" onclick="loadPage('history')" ${appState.currentPage === 'history' ? 'class="active"' : ''}>
+                            <i class="fas fa-history"></i> Payment History
+                        </a>
+                    `;
+                }
+                
+                // User menu
+                const avatarText = appState.currentUser.Name ? appState.currentUser.Name.charAt(0).toUpperCase() : 'U';
+                userMenu.innerHTML = `
+                    <div class="user-avatar" onclick="loadPage('profile')" title="${appState.currentUser.Name || 'User'}">
+                        ${avatarText}
+                    </div>
+                    <a href="#" onclick="logout()" style="color: var(--danger); text-decoration: none;">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                `;
+                
+            } else {
+                // Public navigation
+                navLinks.innerHTML = `
+                    <a href="#" onclick="loadPage('landing')" ${appState.currentPage === 'landing' ? 'class="active"' : ''}>
+                        <i class="fas fa-home"></i> Home
+                    </a>
+                    <a href="#" onclick="loadPage('pricing')" ${appState.currentPage === 'pricing' ? 'class="active"' : ''}>
+                        <i class="fas fa-tag"></i> Pricing
+                    </a>
+                    <a href="#" onclick="loadPage('login')" ${appState.currentPage === 'login' ? 'class="active"' : ''}>
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </a>
+                    <a href="#" onclick="loadPage('register')" class="signup-btn">
+                        <i class="fas fa-user-plus"></i> Sign Up Free
+                    </a>
+                `;
+            }
+        }
+
+        // Page Loading
+        async function loadPage(page) {
+            showLoading();
+            appState.currentPage = page;
+            updateNavigation();
+            
+            try {
+                switch(page) {
+                    case 'landing':
+                        await renderLandingPage();
+                        break;
+                    case 'dashboard':
+                        await renderDashboard();
+                        break;
+                    case 'clients':
+                        await renderClientsPage();
+                        break;
+                    case 'activity':
+                        await renderActivityPage();
+                        break;
+                    case 'subscriptions':
+                        await renderAdminSubscriptionsPage();
+                        break;
+                    case 'payments':
+                        await renderPaymentsPage();
+                        break;
+                    case 'subscription':
+                        await renderSubscriptionPage();
+                        break;
+                    case 'pricing':
+                        renderPricingPage();
+                        break;
+                    case 'history':
+                        renderPaymentHistoryPage();
+                        break;
+                    case 'login':
+                        renderLoginPage();
+                        break;
+                    case 'register':
+                        renderRegisterPage();
+                        break;
+                    case 'browse':
+                        await renderBrowsePage();
+                        break;
+                    default:
+                        await renderLandingPage();
+                }
+            } catch (error) {
+                console.error('Error loading page:', error);
+                mainContent.innerHTML = `
+                    <div style="text-align: center; padding: 4rem;">
+                        <i class="fas fa-exclamation-triangle fa-3x" style="color: var(--warning); margin-bottom: 1rem;"></i>
+                        <h2>Error Loading Page</h2>
+                        <p>${error.message}</p>
+                        <button class="btn btn-primary" onclick="loadPage('landing')" style="margin-top: 2rem;">
+                            <i class="fas fa-home"></i> Return Home
+                        </button>
+                    </div>
+                `;
+            }
+            
+            hideLoading();
+        }
+
+        // Page Rendering Functions
+        async function renderLandingPage() {
+            let recentlyAdded = [];
+            try {
+                recentlyAdded = await fetchRecentlyAdded();
+            } catch (error) {
+                console.error('Failed to load recently added:', error);
+            }
+            
+            mainContent.innerHTML = `
+                <div class="hero">
+                    <h1>Stream Without Limits</h1>
+                    <p>Access thousands of movies, TV shows, and music. Affordable plans starting at KSh 299/month.</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap;">
+                        ${appState.currentUser ? `
+                            <button class="btn btn-primary" onclick="redirectToJellyfin()">
+                                <i class="fas fa-play-circle"></i> Start Watching
+                            </button>
+                            <button class="btn btn-secondary" onclick="loadPage('subscription')">
+                                <i class="fas fa-crown"></i> My Subscription
+                            </button>
+                        ` : `
+                            <button class="btn btn-primary" onclick="loadPage('register')">
+                                <i class="fas fa-rocket"></i> Start Free Trial
+                            </button>
+                            <button class="btn btn-secondary" onclick="loadPage('pricing')">
+                                <i class="fas fa-tag"></i> View Plans
+                            </button>
+                        `}
+                    </div>
+                </div>
+
+                <div class="features">
+                    <div class="feature">
+                        <i class="fas fa-tv"></i>
+                        <h3>Watch Anywhere</h3>
+                        <p>Stream on your phone, tablet, laptop, or TV</p>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-sim-card"></i>
+                        <h3>M-Pesa Payments</h3>
+                        <p>Easy payments via M-Pesa</p>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-download"></i>
+                        <h3>Download & Watch</h3>
+                        <p>Download content for offline viewing</p>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-user-friends"></i>
+                        <h3>Family Sharing</h3>
+                        <p>Create profiles for family members</p>
+                    </div>
+                </div>
+
+                ${!appState.currentUser ? `
+                    <div style="text-align: center; padding: 4rem; background: rgba(26, 26, 26, 0.8); border-radius: 15px; margin-top: 4rem;">
+                        <h2>Ready to start streaming?</h2>
+                        <p style="margin: 1rem 0 2rem;">Choose from our affordable plans</p>
+                        <button class="btn btn-primary" onclick="loadPage('pricing')" style="font-size: 1.1rem; padding: 1rem 3rem;">
+                            <i class="fas fa-eye"></i> View Pricing Plans
+                        </button>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        async function renderDashboard() {
+            const [sessions, users] = await Promise.all([
+                fetchSessions(),
+                fetchUsers()
+            ]);
+            
+            const activeStreams = sessions.filter(s => s.NowPlayingItem).length;
+            const onlineUsers = sessions.filter(s => s.IsActive).length;
+            const totalSubscribers = Object.keys(appState.subscriptions).length;
+            const activeSubscribers = Object.values(appState.subscriptions).filter(sub => {
+                const expiry = new Date(sub.expiryDate);
+                return expiry > new Date();
+            }).length;
+            
+            // Calculate revenue
+            const monthlyRevenue = Object.values(appState.paymentHistory)
+                .filter(payment => {
+                    const paymentDate = new Date(payment.date);
+                    const monthAgo = new Date();
+                    monthAgo.setMonth(monthAgo.getMonth() - 1);
+                    return paymentDate > monthAgo;
+                })
+                .reduce((sum, payment) => sum + payment.amount, 0);
+            
+            mainContent.innerHTML = `
+                <h1>Admin Dashboard</h1>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Real-time monitoring and analytics</p>
+                
+                <div class="dashboard-cards">
+                    <div class="card">
+                        <h3>Active Streams</h3>
+                        <div class="value">${activeStreams}</div>
+                        <p>Currently playing</p>
+                    </div>
+                    <div class="card">
+                        <h3>Online Users</h3>
+                        <div class="value">${onlineUsers}</div>
+                        <p>Connected now</p>
+                    </div>
+                    <div class="card">
+                        <h3>Subscribers</h3>
+                        <div class="value">${totalSubscribers}</div>
+                        <p>${activeSubscribers} active</p>
+                    </div>
+                    <div class="card">
+                        <h3>Monthly Revenue</h3>
+                        <div class="value">KSh ${monthlyRevenue.toLocaleString()}</div>
+                        <p>Last 30 days</p>
+                    </div>
+                </div>
+                
+                <h2 style="margin-top: 3rem;">Recent Activity</h2>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Time</th>
+                                <th>Device</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sessions.slice(0, 10).map(session => `
+                                <tr>
+                                    <td>${session.UserName || 'Unknown'}</td>
+                                    <td>${session.NowPlayingItem ? `Watching ${session.NowPlayingItem.Name}` : 'Browsing'}</td>
+                                    <td>${new Date(session.LastActivityDate).toLocaleTimeString()}</td>
+                                    <td>${session.DeviceName || 'Unknown'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        async function renderClientsPage() {
+            const users = await fetchUsers();
+            
+            mainContent.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <div>
+                        <h1><i class="fas fa-users"></i> Client Management</h1>
+                        <p style="color: var(--text-secondary); margin-top: 0.5rem;">Manage all registered users and subscriptions</p>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button class="btn btn-primary" onclick="exportClients()">
+                            <i class="fas fa-download"></i> Export CSV
+                        </button>
+                        <button class="btn btn-success" onclick="loadPage('clients')">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="dashboard-cards" style="margin-bottom: 2rem;">
+                    <div class="card">
+                        <h3>Total Users</h3>
+                        <div class="value">${users.length}</div>
+                        <p>Registered accounts</p>
+                    </div>
+                    <div class="card">
+                        <h3>Active Subs</h3>
+                        <div class="value">${users.filter(u => {
+                            const sub = getCurrentSubscription(u.Id);
+                            return sub && sub.isActive;
+                        }).length}</div>
+                        <p>Active subscriptions</p>
+                    </div>
+                    <div class="card">
+                        <h3>Admins</h3>
+                        <div class="value">${users.filter(u => u.Policy?.IsAdministrator).length}</div>
+                        <p>Administrator accounts</p>
+                    </div>
+                    <div class="card">
+                        <h3>Expiring Soon</h3>
+                        <div class="value">${users.filter(u => {
+                            const sub = getCurrentSubscription(u.Id);
+                            return sub && sub.isActive && sub.daysRemaining <= 7;
+                        }).length}</div>
+                        <p>Within 7 days</p>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th>Subscription</th>
+                                <th>Status</th>
+                                <th>Expiry</th>
+                                <th>Last Active</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${users.map(user => {
+                                const subscription = getCurrentSubscription(user.Id);
+                                const isAdmin = user.Policy?.IsAdministrator;
+                                const lastActive = user.LastActivityDate ? 
+                                    new Date(user.LastActivityDate).toLocaleDateString() : 'Never';
+                                
+                                return `
+                                    <tr>
+                                        <td>
+                                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                                <div style="width: 40px; height: 40px; border-radius: 50%; background: ${isAdmin ? 'var(--gradient)' : 'rgba(0, 164, 220, 0.5)'}; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">
+                                                    ${user.Name.charAt(0).toUpperCase()}
+                                                </div>
+                                                <div>
+                                                    <div style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                                        ${user.Name}
+                                                        ${isAdmin ? '<span class="badge badge-info" style="font-size: 0.7rem; padding: 0.2rem 0.5rem;">Admin</span>' : ''}
+                                                    </div>
+                                                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                        ID: ${user.Id.substring(0, 8)}...
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            ${user.Email || '<span style="color: var(--text-secondary); font-style: italic;">No email</span>'}
+                                        </td>
+                                        <td>
+                                            ${subscription ? `
+                                                <div>
+                                                    <strong>${subscription.planName}</strong>
+                                                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                        KSh ${subscription.price} • ${subscription.daysRemaining} days left
+                                                    </div>
+                                                </div>
+                                            ` : '<span class="badge badge-warning">No Subscription</span>'}
+                                        </td>
+                                        <td>
+                                            ${subscription ? `
+                                                <span class="badge ${subscription.isActive ? 'badge-success' : 'badge-danger'}">
+                                                    <i class="fas fa-circle" style="font-size: 0.6rem;"></i>
+                                                    ${subscription.isActive ? 'Active' : 'Expired'}
+                                                </span>
+                                            ` : '<span class="badge badge-secondary">Inactive</span>'}
+                                        </td>
+                                        <td>
+                                            ${subscription ? `
+                                                <div style="font-weight: 500;">${new Date(subscription.expiryDate).toLocaleDateString()}</div>
+                                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                    ${subscription.daysRemaining <= 7 ? 
+                                                        `<span style="color: var(--warning);"><i class="fas fa-exclamation-triangle"></i> ${subscription.daysRemaining} days` : 
+                                                        `${subscription.daysRemaining} days`}
+                                                </div>
+                                            ` : '-'}
+                                        </td>
+                                        <td>
+                                            <div>${lastActive}</div>
+                                            ${user.LastLoginDate ? `
+                                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                    <i class="fas fa-sign-in-alt"></i> ${new Date(user.LastLoginDate).toLocaleDateString()}
+                                                </div>
+                                            ` : ''}
+                                        </td>
+                                        <td>
+                                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                                <button class="btn btn-secondary" onclick="editUser('${user.Id}')" style="padding: 0.5rem 0.8rem; flex: 1;" title="Edit User">
+                                                    <i class="fas fa-edit"></i> Edit
+                                                </button>
+                                                ${!isAdmin ? `
+                                                    <button class="btn btn-danger" onclick="deleteUserAccount('${user.Id}')" style="padding: 0.5rem;" title="Delete User">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                ` : `
+                                                    <button class="btn" style="padding: 0.5rem; background: rgba(255, 255, 255, 0.1); color: var(--text-secondary);" disabled title="Admin accounts cannot be deleted">
+                                                        <i class="fas fa-shield-alt"></i>
+                                                    </button>
+                                                `}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                
+                ${users.length === 0 ? `
+                    <div style="text-align: center; padding: 4rem;">
+                        <div style="font-size: 4rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            <i class="fas fa-users-slash"></i>
+                        </div>
+                        <h3>No Users Found</h3>
+                        <p style="color: var(--text-secondary); margin: 1rem 0 2rem 0;">
+                            There are no registered users in the system yet.
+                        </p>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        async function renderPaymentsPage() {
+            mainContent.innerHTML = `
+                <h1>Payment History</h1>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">All M-Pesa transactions</p>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Transaction ID</th>
+                                <th>User ID</th>
+                                <th>Plan</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${appState.paymentHistory.slice().reverse().map(payment => `
+                                <tr>
+                                    <td><code>${payment.id}</code></td>
+                                    <td>${payment.userId}</td>
+                                    <td>${SUBSCRIPTION_PLANS[payment.planId]?.name || payment.planId}</td>
+                                    <td><strong>KSh ${payment.amount.toLocaleString()}</strong></td>
+                                    <td>${new Date(payment.date).toLocaleString()}</td>
+                                    <td>
+                                        <span class="badge ${payment.type === 'renewal' ? 'badge-info' : payment.type === 'upgrade' ? 'badge-warning' : 'badge-success'}">
+                                            ${payment.type || 'purchase'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-success">
+                                            <i class="fas fa-check-circle"></i> Completed
+                                        </span>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="text-align: center; margin-top: 2rem; padding: 2rem; background: rgba(26, 26, 26, 0.5); border-radius: 10px;">
+                    <h3>Total Revenue: KSh ${appState.paymentHistory.reduce((sum, p) => sum + p.amount, 0).toLocaleString()}</h3>
+                    <button class="btn btn-primary" onclick="exportPayments()" style="margin-top: 1rem;">
+                        <i class="fas fa-file-export"></i> Export to CSV
+                    </button>
+                </div>
+            `;
+        }
+
+        async function renderAdminSubscriptionsPage() {
+            const users = await fetchUsers();
+            
+            // Get all subscriptions with user info
+            const subscriptions = Object.entries(appState.subscriptions).map(([userId, sub]) => {
+                const user = users.find(u => u.Id === userId);
+                const expiryDate = new Date(sub.expiryDate);
+                const now = new Date();
+                const daysRemaining = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
+                const isActive = expiryDate > now;
+                
+                return {
+                    userId,
+                    user: user || { Name: 'Unknown User', Email: '' },
+                    ...sub,
+                    daysRemaining: daysRemaining > 0 ? daysRemaining : 0,
+                    isActive,
+                    isExpired: !isActive
+                };
+            });
+            
+            // Sort by expiry date (soonest first)
+            subscriptions.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+            
+            // Statistics
+            const activeSubs = subscriptions.filter(s => s.isActive).length;
+            const expiringSoon = subscriptions.filter(s => s.isActive && s.daysRemaining <= 7).length;
+            const expiredSubs = subscriptions.filter(s => !s.isActive).length;
+            const monthlyRevenue = subscriptions
+                .filter(s => s.isActive)
+                .reduce((sum, sub) => sum + (sub.price || 0), 0);
+            
+            mainContent.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <div>
+                        <h1><i class="fas fa-credit-card"></i> Subscriptions Management</h1>
+                        <p style="color: var(--text-secondary); margin-top: 0.5rem;">Manage all client subscriptions</p>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button class="btn btn-success" onclick="loadPage('subscriptions')">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <button class="btn btn-primary" onclick="exportSubscriptions()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="dashboard-cards" style="margin-bottom: 2rem;">
+                    <div class="card">
+                        <h3>Total Subscriptions</h3>
+                        <div class="value">${subscriptions.length}</div>
+                        <p>All time</p>
+                    </div>
+                    <div class="card">
+                        <h3>Active</h3>
+                        <div class="value" style="color: var(--success);">${activeSubs}</div>
+                        <p>Currently active</p>
+                    </div>
+                    <div class="card">
+                        <h3>Expiring Soon</h3>
+                        <div class="value" style="color: var(--warning);">${expiringSoon}</div>
+                        <p>Within 7 days</p>
+                    </div>
+                    <div class="card">
+                        <h3>Monthly Revenue</h3>
+                        <div class="value" style="color: var(--primary);">KSh ${monthlyRevenue.toLocaleString()}</div>
+                        <p>From active subs</p>
+                    </div>
+                </div>
+                
+                <div style="margin: 2rem 0;">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                        <button class="btn ${activeSubs === subscriptions.length ? 'btn-primary' : 'btn-secondary'}" onclick="filterSubscriptions('all')">
+                            All (${subscriptions.length})
+                        </button>
+                        <button class="btn ${activeSubs === subscriptions.length ? 'btn-secondary' : 'btn-success'}" onclick="filterSubscriptions('active')">
+                            Active (${activeSubs})
+                        </button>
+                        <button class="btn btn-warning" onclick="filterSubscriptions('expiring')">
+                            Expiring Soon (${expiringSoon})
+                        </button>
+                        <button class="btn btn-danger" onclick="filterSubscriptions('expired')">
+                            Expired (${expiredSubs})
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Plan</th>
+                                <th>Amount</th>
+                                <th>Purchase Date</th>
+                                <th>Expiry Date</th>
+                                <th>Days Left</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subscriptionsTableBody">
+                            ${subscriptions.map(sub => `
+                                <tr data-status="${sub.isActive ? 'active' : 'expired'}" data-days="${sub.daysRemaining}">
+                                    <td>
+                                        <div style="display: flex; align-items: center; gap: 1rem;">
+                                            <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">
+                                                ${sub.user.Name.charAt(0).toUpperCase()}
+                                            </div>
+                                            <div>
+                                                <div style="font-weight: 600;">${sub.user.Name}</div>
+                                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                    ${sub.user.Email || 'No email'}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <strong>${sub.planName}</strong>
+                                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                            ${SUBSCRIPTION_PLANS[sub.planId]?.features[0] || ''}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600; color: var(--primary);">KSh ${sub.price.toLocaleString()}</div>
+                                    </td>
+                                    <td>
+                                        <div>${new Date(sub.purchaseDate).toLocaleDateString()}</div>
+                                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                            ${new Date(sub.purchaseDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div>${new Date(sub.expiryDate).toLocaleDateString()}</div>
+                                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                            ${new Date(sub.expiryDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600; color: ${sub.daysRemaining <= 7 ? 'var(--warning)' : 'var(--success)'};">
+                                            ${sub.daysRemaining}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge ${sub.isActive ? 'badge-success' : 'badge-danger'}">
+                                            <i class="fas fa-circle" style="font-size: 0.6rem;"></i>
+                                            ${sub.isActive ? 'Active' : 'Expired'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                            <button class="btn btn-secondary" onclick="editUser('${sub.userId}')" style="padding: 0.5rem 0.8rem;">
+                                                <i class="fas fa-edit"></i> Edit
+                                            </button>
+                                            <button class="btn btn-success" onclick="quickRenewUser('${sub.userId}', 30)" style="padding: 0.5rem;" title="Renew 30 days">
+                                                <i class="fas fa-sync-alt"></i>
+                                            </button>
+                                            <button class="btn btn-danger" onclick="deleteSubscription('${sub.userId}')" style="padding: 0.5rem;" title="Delete Subscription">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                
+                ${subscriptions.length === 0 ? `
+                    <div style="text-align: center; padding: 4rem;">
+                        <div style="font-size: 4rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            <i class="fas fa-credit-card"></i>
+                        </div>
+                        <h3>No Subscriptions Found</h3>
+                        <p style="color: var(--text-secondary); margin: 1rem 0 2rem 0;">
+                            There are no subscriptions in the system yet.
+                        </p>
+                        <button class="btn btn-primary" onclick="loadPage('clients')">
+                            <i class="fas fa-users"></i> View Clients
+                        </button>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        // Helper functions for subscriptions page
+        function filterSubscriptions(filterType) {
+            const rows = document.querySelectorAll('#subscriptionsTableBody tr');
+            let count = 0;
+            
+            rows.forEach(row => {
+                const status = row.getAttribute('data-status');
+                const days = parseInt(row.getAttribute('data-days'));
+                let show = true;
+                
+                switch(filterType) {
+                    case 'active':
+                        show = status === 'active';
+                        break;
+                    case 'expiring':
+                        show = status === 'active' && days <= 7;
+                        break;
+                    case 'expired':
+                        show = status === 'expired';
+                        break;
+                    case 'all':
+                    default:
+                        show = true;
+                }
+                
+                row.style.display = show ? '' : 'none';
+                if (show) count++;
+            });
+            
+            // Update button styles
+            document.querySelectorAll('button[onclick^="filterSubscriptions"]').forEach(btn => {
+                btn.className = btn.className.replace('btn-primary', 'btn-secondary');
+                btn.className = btn.className.replace('btn-success', 'btn-secondary');
+                btn.className = btn.className.replace('btn-warning', 'btn-secondary');
+                btn.className = btn.className.replace('btn-danger', 'btn-secondary');
+                
+                if (btn.textContent.includes(filterType)) {
+                    btn.className = btn.className.replace('btn-secondary', 
+                        filterType === 'active' ? 'btn-success' : 
+                        filterType === 'expiring' ? 'btn-warning' : 
+                        filterType === 'expired' ? 'btn-danger' : 'btn-primary');
+                }
+            });
+        }
+
+        function quickRenewUser(userId, days) {
+            const subscription = getCurrentSubscription(userId);
+            if (subscription) {
+                const currentDate = subscription.isExpired ? new Date() : new Date(subscription.expiryDate);
+                const newExpiryDate = new Date(currentDate);
+                newExpiryDate.setDate(newExpiryDate.getDate() + days);
+                
+                appState.subscriptions[userId].expiryDate = newExpiryDate.toISOString();
+                localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+                
+                showNotification(`Subscription renewed for ${days} days`, 'success');
+                setTimeout(() => loadPage('subscriptions'), 500);
+            }
+        }
+
+        function deleteSubscription(userId) {
+            if (confirm('Delete this subscription? The user will lose access immediately.')) {
+                delete appState.subscriptions[userId];
+                localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+                showNotification('Subscription deleted', 'success');
+                setTimeout(() => loadPage('subscriptions'), 500);
+            }
+        }
+
+        function exportSubscriptions() {
+            const users = Object.values(appState.subscriptions).map(sub => ({
+                userId: Object.keys(appState.subscriptions).find(key => appState.subscriptions[key] === sub),
+                ...sub
+            }));
+            
+            const csv = 'User ID,Plan,Price,Purchase Date,Expiry Date,Status,Days Remaining\n' +
+                users.map(u => {
+                    const expiryDate = new Date(u.expiryDate);
+                    const now = new Date();
+                    const daysRemaining = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
+                    const status = expiryDate > now ? 'Active' : 'Expired';
+                    
+                    return `${u.userId},${u.planName},${u.price},${u.purchaseDate},${u.expiryDate},${status},${daysRemaining > 0 ? daysRemaining : 0}`;
+                }).join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'subscriptions_export.csv';
+            a.click();
+            
+            showNotification('Subscriptions exported to CSV', 'success');
+        }
+
+        async function renderSubscriptionPage() {
+            if (!appState.currentUser) {
+                loadPage('login');
+                return;
+            }
+            
+            const subscription = getCurrentSubscription(appState.currentUser.Id);
+            const userPayments = appState.paymentHistory.filter(p => p.userId === appState.currentUser.Id);
+            
+            mainContent.innerHTML = `
+                <h1>My Subscription</h1>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Manage your streaming plan</p>
+                
+                ${subscription ? `
+                    <div class="subscription-status">
+                        <div class="status-card">
+                            <div>
+                                <h3 style="margin-bottom: 0.5rem;">${subscription.planName} Plan</h3>
+                                <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">
+                                    <i class="fas fa-calendar"></i> Purchased: ${new Date(subscription.purchaseDate).toLocaleDateString()}
+                                </p>
+                                <p style="color: var(--text-secondary);">
+                                    <i class="fas fa-clock"></i> Expires: ${new Date(subscription.expiryDate).toLocaleDateString()}
+                                </p>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 2.5rem; font-weight: bold; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent;">
+                                    KSh ${subscription.price}
+                                </div>
+                                <span class="badge ${subscription.isActive ? 'badge-success' : 'badge-danger'}" style="margin-top: 0.5rem; display: inline-block;">
+                                    ${subscription.isActive ? `Active • ${subscription.daysRemaining} days left` : 'Expired'}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 2rem 0;">
+                            ${SUBSCRIPTION_PLANS[subscription.planId].features.map(feature => `
+                                <div style="background: rgba(255, 255, 255, 0.05); padding: 1rem; border-radius: 8px;">
+                                    <i class="fas fa-check" style="color: var(--success); margin-right: 0.5rem;"></i>
+                                    ${feature}
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div style="display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap;">
+                            <button class="btn btn-success" onclick="showMpesaPayment('${subscription.planId}', 'renew')">
+                                <i class="fas fa-sync-alt"></i> Renew Subscription
+                            </button>
+                            <button class="btn btn-warning" onclick="loadPage('pricing')">
+                                <i class="fas fa-arrow-up"></i> Upgrade Plan
+                            </button>
+                            <button class="btn btn-secondary" onclick="loadPage('history')">
+                                <i class="fas fa-history"></i> Payment History
+                            </button>
+                        </div>
+                    </div>
+                ` : `
+                    <div style="text-align: center; padding: 4rem; background: rgba(26, 26, 26, 0.5); border-radius: 15px;">
+                        <div style="font-size: 4rem; color: var(--warning); margin-bottom: 1rem;">
+                            <i class="fas fa-crown"></i>
+                        </div>
+                        <h2>No Active Subscription</h2>
+                        <p style="margin: 1rem 0 2rem; color: var(--text-secondary);">
+                            You don't have an active subscription. Choose a plan to start streaming.
+                        </p>
+                        <button class="btn btn-primary" onclick="loadPage('pricing')" style="font-size: 1.1rem; padding: 1rem 3rem;">
+                            <i class="fas fa-eye"></i> View Plans & Subscribe
+                        </button>
+                    </div>
+                `}
+            `;
+        }
+
+        function renderPricingPage() {
+            const currentSubscription = appState.currentUser ? getCurrentSubscription(appState.currentUser.Id) : null;
+            
+            mainContent.innerHTML = `
+                <div style="text-align: center; padding: 2rem 0;">
+                    <h1>Choose Your Plan</h1>
+                    <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 3rem;">
+                        Affordable streaming plans. Cancel anytime. All plans include access to our entire library.
+                    </p>
+                    
+                    <div class="pricing-grid">
+                        ${Object.entries(SUBSCRIPTION_PLANS).map(([planId, plan], index) => {
+                            const isCurrentPlan = currentSubscription && currentSubscription.planId === planId;
+                            const isFeatured = planId === 'premium';
+                            
+                            return `
+                                <div class="pricing-card ${isFeatured ? 'featured' : ''}">
+                                    ${isCurrentPlan ? `
+                                        <div class="plan-badge" style="background: var(--success);">
+                                            <i class="fas fa-check-circle"></i> Current Plan
+                                        </div>
+                                    ` : isFeatured ? `
+                                        <div class="plan-badge">
+                                            <i class="fas fa-star"></i> Most Popular
+                                        </div>
+                                    ` : ''}
+                                    
+                                    <h3 style="margin-bottom: 1rem;">${plan.name}</h3>
+                                    <div style="font-size: 3rem; font-weight: bold; margin: 1.5rem 0; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent;">
+                                        KSh ${plan.price}
+                                        <div style="font-size: 1rem; color: var(--text-secondary); font-weight: normal;">per month</div>
+                                    </div>
+                                    
+                                    <ul style="text-align: left; margin: 2rem 0; list-style: none; padding: 0;">
+                                        ${plan.features.map(feature => `
+                                            <li style="margin-bottom: 1rem; padding-left: 1.5rem; position: relative;">
+                                                <i class="fas fa-check" style="color: var(--success); position: absolute; left: 0;"></i>
+                                                ${feature}
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                    
+                                    ${appState.currentUser ? `
+                                        ${isCurrentPlan ? `
+                                            <button class="btn btn-success" style="width: 100%;" onclick="showMpesaPayment('${planId}', 'renew')">
+                                                <i class="fas fa-sync-alt"></i> Renew Now
+                                            </button>
+                                        ` : `
+                                            <button class="btn btn-primary" style="width: 100%;" onclick="showMpesaPayment('${planId}', '${currentSubscription ? 'upgrade' : 'purchase'}')">
+                                                ${currentSubscription ? 'Upgrade Now' : 'Subscribe Now'}
+                                            </button>
+                                        `}
+                                    ` : `
+                                        <button class="btn btn-primary" style="width: 100%;" onclick="loadPage('register')">
+                                            <i class="fas fa-user-plus"></i> Sign Up to Subscribe
+                                        </button>
+                                    `}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    
+                    <div style="margin-top: 4rem; padding: 2rem; background: rgba(26, 26, 26, 0.5); border-radius: 15px;">
+                        <h3><i class="fas fa-mobile-alt"></i> Easy M-Pesa Payments</h3>
+                        <p style="color: var(--text-secondary); margin: 1rem 0;">
+                            Pay instantly via M-Pesa. You'll receive a prompt on your phone to complete payment.
+                        </p>
+                        <div style="display: flex; justify-content: center; gap: 2rem; margin-top: 2rem; flex-wrap: wrap;">
+                            <div style="text-align: center;">
+                                <div style="font-size: 2rem; color: #00a4dc;">
+                                    <i class="fas fa-bolt"></i>
+                                </div>
+                                <div style="font-weight: 600;">Instant Activation</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 2rem; color: #4CAF50;">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div style="font-weight: 600;">Secure Payment</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 2rem; color: #9d4edd;">
+                                    <i class="fas fa-sync-alt"></i>
+                                </div>
+                                <div style="font-weight: 600;">Auto Renewal</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPaymentHistoryPage() {
+            if (!appState.currentUser) {
+                loadPage('login');
+                return;
+            }
+            
+            const userPayments = appState.paymentHistory.filter(p => p.userId === appState.currentUser.Id);
+            
+            mainContent.innerHTML = `
+                <h1>Payment History</h1>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Your M-Pesa transaction history</p>
+                
+                ${userPayments.length > 0 ? `
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Transaction ID</th>
+                                    <th>Plan</th>
+                                    <th>Amount</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${userPayments.slice().reverse().map(payment => `
+                                    <tr>
+                                        <td>${new Date(payment.date).toLocaleString()}</td>
+                                        <td><code>${payment.id}</code></td>
+                                        <td>${SUBSCRIPTION_PLANS[payment.planId]?.name || payment.planId}</td>
+                                        <td><strong>KSh ${payment.amount.toLocaleString()}</strong></td>
+                                        <td>
+                                            <span class="badge ${payment.type === 'renewal' ? 'badge-info' : payment.type === 'upgrade' ? 'badge-warning' : 'badge-success'}">
+                                                ${payment.type || 'purchase'}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-success">
+                                                <i class="fas fa-check-circle"></i> ${payment.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 2rem; padding: 1.5rem; background: rgba(26, 26, 26, 0.5); border-radius: 10px;">
+                        <h3>Total Spent: KSh ${userPayments.reduce((sum, p) => sum + p.amount, 0).toLocaleString()}</h3>
+                    </div>
+                ` : `
+                    <div style="text-align: center; padding: 4rem;">
+                        <div style="font-size: 4rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            <i class="fas fa-receipt"></i>
+                        </div>
+                        <h2>No Payment History</h2>
+                        <p style="margin: 1rem 0 2rem; color: var(--text-secondary);">
+                            You haven't made any payments yet.
+                        </p>
+                        <button class="btn btn-primary" onclick="loadPage('pricing')">
+                            <i class="fas fa-tag"></i> View Plans
+                        </button>
+                    </div>
+                `}
+            `;
+        }
+
+        // Activity Page
+        async function renderActivityPage() {
+            const sessions = await fetchSessions();
+            const activeSessions = sessions.filter(s => s.IsActive);
+            
+            mainContent.innerHTML = `
+                <h1>Live Activity</h1>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Real-time user streaming activity</p>
+                
+                <div class="dashboard-cards">
+                    <div class="card">
+                        <h3>Active Streams</h3>
+                        <div class="value">${sessions.filter(s => s.NowPlayingItem).length}</div>
+                        <p>Currently playing</p>
+                    </div>
+                    <div class="card">
+                        <h3>Online Users</h3>
+                        <div class="value">${activeSessions.length}</div>
+                        <p>Connected now</p>
+                    </div>
+                    <div class="card">
+                        <h3>Unique Devices</h3>
+                        <div class="value">${[...new Set(sessions.map(s => s.DeviceId))].length}</div>
+                        <p>Active devices</p>
+                    </div>
+                </div>
+                
+                <h2 style="margin-top: 3rem;">Currently Watching</h2>
+                ${activeSessions.filter(s => s.NowPlayingItem).map(session => {
+                    const item = session.NowPlayingItem;
+                    const progress = Math.round((session.PlayState?.PositionTicks || 0) / (item.RunTimeTicks || 1) * 100);
+                    
+                    return `
+                        <div class="card" style="margin-bottom: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                                    ${session.UserName?.charAt(0) || 'U'}
+                                </div>
+                                <div style="flex: 1;">
+                                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                                        <div>
+                                            <h4 style="margin: 0;">${session.UserName || 'Unknown User'}</h4>
+                                            <p style="color: var(--text-secondary); margin: 0.2rem 0 0 0;">
+                                                ${session.DeviceName || 'Unknown Device'} • ${session.Client || 'Unknown Client'}
+                                            </p>
+                                        </div>
+                                        <span class="badge badge-success">
+                                            <i class="fas fa-play-circle"></i> Playing
+                                        </span>
+                                    </div>
+                                    <div style="background: rgba(255, 255, 255, 0.1); padding: 1rem; border-radius: 8px;">
+                                        <div style="display: flex; align-items: center; gap: 1rem;">
+                                            <div style="width: 60px; height: 60px; border-radius: 6px; background: rgba(0, 0, 0, 0.3); display: flex; align-items: center; justify-content: center; color: var(--primary);">
+                                                <i class="fas fa-play"></i>
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <strong>${item.Name}</strong>
+                                                <div style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                                    ${item.Type} • ${formatDuration(session.PlayState?.PositionTicks || 0)} / ${formatDuration(item.RunTimeTicks || 0)}
+                                                </div>
+                                            </div>
+                                            <div style="text-align: right;">
+                                                <div style="font-size: 1.2rem; font-weight: bold;">${progress}%</div>
+                                                <div style="font-size: 0.8rem; color: var(--text-secondary);">Progress</div>
+                                            </div>
+                                        </div>
+                                        <div style="background: rgba(255, 255, 255, 0.1); height: 4px; border-radius: 2px; margin-top: 0.8rem;">
+                                            <div style="width: ${progress}%; height: 100%; background: var(--gradient); border-radius: 2px;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('') || `
+                    <div class="card" style="text-align: center; padding: 3rem;">
+                        <i class="fas fa-tv fa-2x" style="color: var(--text-secondary); margin-bottom: 1rem;"></i>
+                        <h3>No active streams</h3>
+                        <p>No users are currently watching content</p>
+                    </div>
+                `}
+            `;
+        }
+
+        // Helper Functions
+        async function fetchSessions() {
+            try {
+                const sessions = await jellyfinRequest('/Sessions');
+                return sessions;
+            } catch (error) {
+                console.error('Failed to fetch sessions:', error);
+                return [];
+            }
+        }
+
+        async function fetchUsers() {
+            try {
+                const users = await jellyfinRequest('/Users');
+                return users;
+            } catch (error) {
+                console.error('Failed to fetch users:', error);
+                return [];
+            }
+        }
+
+        async function fetchRecentlyAdded() {
+            try {
+                const params = new URLSearchParams({
+                    Limit: 20,
+                    IncludeItemTypes: 'Movie,Series',
+                    SortBy: 'DateCreated',
+                    SortOrder: 'Descending'
+                });
+                
+                const items = await jellyfinRequest(`/Items/Latest?${params}`);
+                return items;
+            } catch (error) {
+                console.error('Failed to fetch recently added:', error);
+                return [];
+            }
+        }
+
+        function formatDuration(ticks) {
+            if (!ticks) return '0:00';
+            const seconds = Math.floor(ticks / 10000000);
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            if (hours > 0) {
+                return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+            return `${minutes}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function showLoading() {
+            loadingSpinner.style.display = 'block';
+        }
+
+        function hideLoading() {
+            loadingSpinner.style.display = 'none';
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            
+            let icon = 'info-circle';
+            let color = 'var(--primary)';
+            
+            switch(type) {
+                case 'success':
+                    icon = 'check-circle';
+                    color = 'var(--success)';
+                    break;
+                case 'error':
+                    icon = 'exclamation-circle';
+                    color = 'var(--danger)';
+                    break;
+                case 'warning':
+                    icon = 'exclamation-triangle';
+                    color = 'var(--warning)';
+                    break;
+            }
+            
+            notification.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <i class="fas fa-${icon}" style="color: ${color};"></i>
+                    <div>${message}</div>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, 5000);
+        }
+
+        function startLiveUpdates() {
+            setInterval(async () => {
+                if (appState.isAdmin && ['dashboard', 'activity', 'clients', 'subscriptions'].includes(appState.currentPage)) {
+                    await loadPage(appState.currentPage);
+                }
+            }, 10000);
+        }
+
+        // Event Handlers
+        async function handleLogin(event) {
+            event.preventDefault();
+            showLoading();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const success = await authenticate(username, password);
+            
+            if (success) {
+                await loadPage(appState.isAdmin ? 'dashboard' : 'subscription');
+            }
+            
+            hideLoading();
+        }
+
+        async function handleRegister(event) {
+            event.preventDefault();
+            // Simplified registration for demo
+            showNotification('Registration would create a Jellyfin user', 'info');
+            loadPage('login');
+        }
+
+        function logout() {
+            localStorage.removeItem('jellyfin_token');
+            appState.authToken = null;
+            appState.currentUser = null;
+            appState.isAdmin = false;
+            updateNavigation();
+            loadPage('landing');
+            showNotification('Logged out successfully', 'success');
+        }
+
+        // Admin Functions
+        function viewClientDetails(userId) {
+            showNotification(`View details for user ${userId}`, 'info');
+        }
+
+        function manageSubscription(userId) {
+            showNotification(`Manage subscription for user ${userId}`, 'info');
+        }
+
+        function extendSubscription(userId) {
+            if (confirm(`Extend subscription for user ${userId}?`)) {
+                const sub = appState.subscriptions[userId];
+                if (sub) {
+                    const expiry = new Date(sub.expiryDate);
+                    expiry.setDate(expiry.getDate() + 30);
+                    appState.subscriptions[userId].expiryDate = expiry.toISOString();
+                    localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+                    showNotification('Subscription extended by 30 days', 'success');
+                    loadPage('subscriptions');
+                }
+            }
+        }
+
+        function exportClients() {
+            const users = Object.values(appState.subscriptions).map(sub => ({
+                userId: Object.keys(appState.subscriptions).find(key => appState.subscriptions[key] === sub),
+                ...sub
+            }));
+            
+            const csv = 'User ID,Plan,Price,Purchase Date,Expiry Date,Status\n' +
+                users.map(u => `${u.userId},${u.planName},${u.price},${u.purchaseDate},${u.expiryDate},${new Date(u.expiryDate) > new Date() ? 'Active' : 'Expired'}`).join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'clients_export.csv';
+            a.click();
+            
+            showNotification('Clients exported to CSV', 'success');
+        }
+
+        function exportPayments() {
+            const csv = 'Transaction ID,User ID,Plan,Amount,Date,Type,Status\n' +
+                appState.paymentHistory.map(p => `${p.id},${p.userId},${SUBSCRIPTION_PLANS[p.planId]?.name || p.planId},${p.amount},${p.date},${p.type || 'purchase'},${p.status}`).join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'payments_export.csv';
+            a.click();
+            
+            showNotification('Payments exported to CSV', 'success');
+        }
+
+        // Save user information (separate from subscription)
+        async function saveUserInfo(userId) {
+            showLoading();
+            
+            try {
+                // Get current user data
+                const user = await jellyfinRequest(`/Users/${userId}`);
+                
+                // Update user information
+                user.Name = document.getElementById('editUserName').value;
+                user.Email = document.getElementById('editUserEmail').value || '';
+                
+                // Update policy settings
+                user.Policy = user.Policy || {};
+                user.Policy.MaxStreamCount = parseInt(document.getElementById('editUserMaxStreams').value) || 1;
+                user.Policy.MaxActiveSessions = parseInt(document.getElementById('editUserMaxSessions').value) || 3;
+                user.Policy.IsAdministrator = document.getElementById('editUserIsAdmin').checked;
+                user.Policy.IsDisabled = document.getElementById('editUserIsDisabled').checked;
+                user.Policy.IsHidden = document.getElementById('editUserIsHidden').checked;
+                
+                // Send update to Jellyfin
+                await jellyfinRequest(`/Users/${userId}`, {
+                    method: 'POST',
+                    body: JSON.stringify(user)
+                });
+                
+                showNotification('✅ User information saved successfully!', 'success');
+                
+                // Refresh the edit page
+                setTimeout(() => editUser(userId), 500);
+                
+            } catch (error) {
+                console.error('Error saving user:', error);
+                showNotification('❌ Failed to save user: ' + error.message, 'error');
+            }
+            
+            hideLoading();
+        }
+
+        // Update expiry date
+        function updateExpiryDate(userId) {
+            const dateInput = document.getElementById('editExpiryDate');
+            const newDate = dateInput.value;
+            
+            if (!newDate) {
+                showNotification('❌ Please select a date', 'error');
+                return;
+            }
+            
+            // Convert to Date object
+            const newExpiryDate = new Date(newDate + 'T23:59:59');
+            
+            // Update in app state
+            const subscription = getCurrentSubscription(userId);
+            if (subscription) {
+                appState.subscriptions[userId].expiryDate = newExpiryDate.toISOString();
+                localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+                
+                showNotification('✅ Expiry date updated to ' + newExpiryDate.toLocaleDateString(), 'success');
+                
+                // Refresh the page to show updated info
+                setTimeout(() => editUser(userId), 500);
+            } else {
+                showNotification('❌ No subscription found', 'error');
+            }
+        }
+
+        // Quick renew function
+        function quickRenew(userId, days) {
+            const subscription = getCurrentSubscription(userId);
+            if (subscription) {
+                // Calculate new date
+                const currentDate = subscription.isExpired ? new Date() : new Date(subscription.expiryDate);
+                const newExpiryDate = new Date(currentDate);
+                newExpiryDate.setDate(newExpiryDate.getDate() + days);
+                
+                // Update the date picker
+                document.getElementById('editExpiryDate').value = newExpiryDate.toISOString().split('T')[0];
+                
+                showNotification(`✅ Date set to ${days} days from now. Click "Update Date" to save.`, 'info');
+            }
+        }
+
+        // Change subscription plan
+        function changeSubscriptionPlan(userId) {
+            mainContent.innerHTML = `
+                <div style="max-width: 600px; margin: 0 auto;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h1>Change Subscription Plan</h1>
+                        <button class="btn btn-secondary" onclick="editUser('${userId}')">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                    </div>
+                    
+                    <div class="pricing-grid">
+                        ${Object.entries(SUBSCRIPTION_PLANS).map(([planId, plan]) => {
+                            const currentSub = getCurrentSubscription(userId);
+                            const isCurrent = currentSub && currentSub.planId === planId;
+                            
+                            return `
+                                <div class="pricing-card ${isCurrent ? 'featured' : ''}">
+                                    <h3>${plan.name}</h3>
+                                    <div style="font-size: 2.5rem; font-weight: bold; margin: 1rem 0; color: var(--primary);">
+                                        KSh ${plan.price}
+                                    </div>
+                                    
+                                    <ul style="text-align: left; margin: 1.5rem 0; list-style: none; padding: 0;">
+                                        ${plan.features.map(feature => `
+                                            <li style="margin-bottom: 0.8rem; padding-left: 1.5rem; position: relative;">
+                                                <i class="fas fa-check" style="color: var(--success); position: absolute; left: 0;"></i>
+                                                ${feature}
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                    
+                                    ${isCurrent ? `
+                                        <button class="btn btn-secondary" style="width: 100%;" disabled>
+                                            <i class="fas fa-check-circle"></i> Current Plan
+                                        </button>
+                                    ` : `
+                                        <button class="btn btn-primary" style="width: 100%;" onclick="confirmPlanChange('${userId}', '${planId}')">
+                                            <i class="fas fa-exchange-alt"></i> Switch to ${plan.name}
+                                        </button>
+                                    `}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Confirm plan change
+        function confirmPlanChange(userId, newPlanId) {
+            if (confirm(`Change to ${SUBSCRIPTION_PLANS[newPlanId].name} plan?`)) {
+                const plan = SUBSCRIPTION_PLANS[newPlanId];
+                const now = new Date();
+                const expiryDate = new Date(now);
+                expiryDate.setDate(expiryDate.getDate() + plan.duration);
+                
+                appState.subscriptions[userId] = {
+                    planId: newPlanId,
+                    planName: plan.name,
+                    price: plan.price,
+                    purchaseDate: now.toISOString(),
+                    expiryDate: expiryDate.toISOString(),
+                    status: 'active'
+                };
+                
+                localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+                showNotification(`✅ Changed to ${plan.name} plan`, 'success');
+                editUser(userId);
+            }
+        }
+
+        // Cancel subscription
+        function cancelSubscription(userId) {
+            if (confirm('Cancel this subscription? The user will lose access immediately.')) {
+                delete appState.subscriptions[userId];
+                localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+                showNotification('✅ Subscription cancelled', 'success');
+                editUser(userId);
+            }
+        }
+
+        // Assign new subscription
+        function assignNewSubscription(userId) {
+            mainContent.innerHTML = `
+                <div style="max-width: 600px; margin: 0 auto;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h1>Assign New Subscription</h1>
+                        <button class="btn btn-secondary" onclick="editUser('${userId}')">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                    </div>
+                    
+                    <div class="pricing-grid">
+                        ${Object.entries(SUBSCRIPTION_PLANS).map(([planId, plan]) => `
+                            <div class="pricing-card">
+                                <h3>${plan.name}</h3>
+                                <div style="font-size: 2.5rem; font-weight: bold; margin: 1rem 0; color: var(--primary);">
+                                    KSh ${plan.price}
+                                </div>
+                                
+                                <ul style="text-align: left; margin: 1.5rem 0; list-style: none; padding: 0;">
+                                    ${plan.features.map(feature => `
+                                        <li style="margin-bottom: 0.8rem; padding-left: 1.5rem; position: relative;">
+                                            <i class="fas fa-check" style="color: var(--success); position: absolute; left: 0;"></i>
+                                            ${feature}
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                                
+                                <button class="btn btn-primary" style="width: 100%;" onclick="assignPlan('${userId}', '${planId}')">
+                                    <i class="fas fa-check-circle"></i> Assign ${plan.name}
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Assign plan
+        function assignPlan(userId, planId) {
+            const plan = SUBSCRIPTION_PLANS[planId];
+            const now = new Date();
+            const expiryDate = new Date(now);
+            expiryDate.setDate(expiryDate.getDate() + plan.duration);
+            
+            appState.subscriptions[userId] = {
+                planId: planId,
+                planName: plan.name,
+                price: plan.price,
+                purchaseDate: now.toISOString(),
+                expiryDate: expiryDate.toISOString(),
+                status: 'active',
+                assignedByAdmin: true
+            };
+            
+            localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+            showNotification(`✅ ${plan.name} plan assigned successfully`, 'success');
+            editUser(userId);
+        }
+
+        // Reset password
+        async function resetUserPassword(userId) {
+            const newPassword = prompt('Enter new password for this user (minimum 6 characters):', '');
+            
+            if (newPassword && newPassword.length >= 6) {
+                try {
+                    await jellyfinRequest(`/Users/${userId}/Password`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            NewPw: newPassword,
+                            CurrentPw: '', // Empty for admin reset
+                            ResetPassword: true
+                        })
+                    });
+                    
+                    showNotification('✅ Password reset successfully!', 'success');
+                } catch (error) {
+                    console.error('Error resetting password:', error);
+                    showNotification('❌ Failed to reset password: ' + error.message, 'error');
+                }
+            } else if (newPassword) {
+                showNotification('❌ Password must be at least 6 characters', 'error');
+            }
+        }
+
+        // Delete user account
+        async function deleteUserAccount(userId) {
+            if (confirm('⚠️ WARNING: This will permanently delete the user account and all associated data. This action cannot be undone!\n\nAre you sure?')) {
+                try {
+                    showLoading();
+                    
+                    // Delete from Jellyfin
+                    await jellyfinRequest(`/Users/${userId}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    // Remove from local subscriptions
+                    delete appState.subscriptions[userId];
+                    localStorage.setItem('subscriptions', JSON.stringify(appState.subscriptions));
+                    
+                    showNotification('✅ User account deleted successfully!', 'success');
+                    
+                    // Go back to clients page
+                    loadPage('clients');
+                    
+                } catch (error) {
+                    console.error('Error deleting user:', error);
+                    showNotification('❌ Failed to delete user account: ' + error.message, 'error');
+                }
+                hideLoading();
+            }
+        }
+
+        // ==================== KEY CHANGE: Updated renderBrowsePage function ====================
+        async function renderBrowsePage() {
+            if (!appState.currentUser) {
+                loadPage('login');
+                return;
+            }
+            
+            mainContent.innerHTML = `
+                <h1>Browse Content</h1>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Your personal streaming library</p>
+                
+                <div style="display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                    <button class="btn btn-primary" onclick="redirectToJellyfin()">
+                        <i class="fas fa-play-circle"></i> Continue Watching
+                    </button>
+                    <button class="btn btn-secondary" onclick="redirectToJellyfin()">
+                        <i class="fas fa-star"></i> What's New
+                    </button>
+                    <button class="btn btn-secondary" onclick="redirectToJellyfin()">
+                        <i class="fas fa-film"></i> Movies
+                    </button>
+                    <button class="btn btn-secondary" onclick="redirectToJellyfin()">
+                        <i class="fas fa-tv"></i> TV Series
+                    </button>
+                </div>
+                
+                <div id="browseContent">
+                    <div style="text-align: center; padding: 4rem;">
+                        <i class="fas fa-external-link-alt fa-2x" style="color: var(--primary); margin-bottom: 1rem;"></i>
+                        <h3>Ready to Watch?</h3>
+                        <p style="color: var(--text-secondary); margin: 1rem 0 2rem 0;">
+                            Click any button above to open Jellyfin and start streaming!
+                        </p>
+                        <button class="btn btn-primary" onclick="redirectToJellyfin()">
+                            <i class="fas fa-play-circle"></i> Open Jellyfin Now
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 3rem; text-align: center;">
+                    <div style="background: rgba(26, 26, 26, 0.5); padding: 2rem; border-radius: 15px;">
+                        <h3><i class="fas fa-external-link-alt"></i> Full Jellyfin Interface</h3>
+                        <p style="margin: 1rem 0; color: var(--text-secondary);">
+                            Access the complete Jellyfin experience with all features
+                        </p>
+                        <button class="btn btn-primary" onclick="redirectToJellyfin()" style="margin-top: 1rem;">
+                            <i class="fas fa-external-link-alt"></i> Open Full Jellyfin
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Add this function to toggle password visibility
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const toggleButton = input.nextElementSibling;
+            const icon = toggleButton.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+                toggleButton.setAttribute('title', 'Hide password');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+                toggleButton.setAttribute('title', 'Show password');
+            }
+        }
+
+        function renderLoginPage() {
+            mainContent.innerHTML = `
+                <div class="auth-container">
+                    <div class="auth-box">
+                        <h2 style="text-align: center; margin-bottom: 2rem; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent;">
+                            Login to Jellyfin
+                        </h2>
+                        <form id="loginForm" onsubmit="handleLogin(event)">
+                            <div class="form-group">
+                                <label for="username">Username</label>
+                                <input type="text" id="username" class="form-control" placeholder="Enter your Jellyfin username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="password">Password</label>
+                                <input type="password" id="password" class="form-control" placeholder="Enter your Jellyfin password" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRegisterPage() {
+            mainContent.innerHTML = `
+                <div class="auth-container">
+                    <div class="auth-box">
+                        <h2 style="text-align: center; margin-bottom: 2rem; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent;">
+                            Create Account
+                        </h2>
+                        
+                        <form id="registerForm" onsubmit="handleRegister(event)">
+                            <div class="form-group">
+                                <label for="regUsername">Username *</label>
+                                <input type="text" id="regUsername" class="form-control" placeholder="Choose a username" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="regEmail">Email Address (Optional)</label>
+                                <input type="email" id="regEmail" class="form-control" placeholder="your@email.com">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="regPassword">Password *</label>
+                                <div class="password-input-container">
+                                    <input type="password" id="regPassword" class="form-control" placeholder="Create a strong password" required>
+                                    <button type="button" class="password-toggle" onclick="togglePassword('regPassword')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <small style="color: var(--text-secondary); font-size: 0.8rem;">Minimum 6 characters</small>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="regConfirmPassword">Confirm Password *</label>
+                                <div class="password-input-container">
+                                    <input type="password" id="regConfirmPassword" class="form-control" placeholder="Confirm your password" required>
+                                    <button type="button" class="password-toggle" onclick="togglePassword('regConfirmPassword')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div style="margin: 2rem 0;">
+                                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                    <i class="fas fa-user-plus"></i> Create Account
+                                </button>
+                            </div>
+                            
+                            <div style="text-align: center; color: var(--text-secondary); font-size: 0.9rem;">
+                                Already have an account? 
+                                <a href="#" onclick="loadPage('login')" style="color: var(--primary); text-decoration: none;">Login here</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
